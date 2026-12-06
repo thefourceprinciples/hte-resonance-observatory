@@ -400,6 +400,7 @@
         </label>
         <button type="button" class="btn" onclick="captureAtlas()">+ Log Atlas</button>
         <button type="button" class="btn" onclick="downloadLedger()">Export JSON</button>
+        <button type="button" class="btn primary" onclick="exportLGCProvenanceJSON()">Export LGC SHA-256</button>
       </div>
 
       <div id="deltaBanner" style="font-family:var(--mono);font-size:11px;color:var(--accent);background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.25);border-radius:6px;padding:5px 8px;">
@@ -996,23 +997,70 @@
       const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`${current.entry_id.toLowerCase()}.json`; a.click();
     }
 
-    function sonify(){
-      if(!current) mapFormula();
-      if(!current) return;
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if(!AudioCtx) return;
-      const ctx = new AudioCtx(), now = ctx.currentTime + 0.05;
-      current.nodes.forEach((node, i) => {
-        const osc = ctx.createOscillator(), gain = ctx.createGain();
-        osc.type = current.overlay_state.includes('PIEZO') ? 'triangle' : current.overlay_state.includes('ARMOR') ? 'square' : 'sine';
-        osc.frequency.value = 440 * Math.pow(2, ((60 + node.pitch_class + Math.max(0, node.octave_band-1)*3) - 69) / 12);
-        const start = now + i * 0.16, dur = Math.min(0.7, 0.22 + node.count * 0.07);
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(Math.min(0.22, 0.07 + node.count * 0.025), start + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-        osc.connect(gain).connect(ctx.destination); osc.start(start); osc.stop(start + dur + 0.05);
-      });
-    }
+     async function exportLGCProvenanceJSON(){
+   if(!current) mapFormula();
+   if(!current) return;
+   const mf = current.modal_field;
+   const cInf = Math.max(0, Math.min(1, (current.c_hte_unison + 1) / 2));
+   const cMod = Math.max(0, Math.min(1, mf.c_modal));
+   const cSpec = Math.max(0, Math.min(1, Math.tanh(mf.fource_lock)));
+
+   const payload = {
+     spec: "fource-a-v0.1",
+     module: "hte_resonance_observatory_lgc",
+     timestamp_utc: new Date().toISOString(),
+     formula: current.formula,
+     overlay_state: current.overlay_state,
+     metrics: {
+       regime: current.overlay_state,
+       r_alpha: +cInf.toFixed(4),
+       C_inf: +cInf.toFixed(4),
+       C_mod: +cMod.toFixed(4),
+       C_S: +cSpec.toFixed(4)
+     },
+     hte_signature: current
+   };
+
+   let hex = "unavailable-offline";
+   if(window.crypto && crypto.subtle){
+     const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(payload)));
+     hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+   }
+   payload.provenance_tag = `sha256:${hex}`;
+
+   const blob = new Blob(Array.of(JSON.stringify(payload, null, 2)), { type: "application/json" });
+   const a = document.createElement("a");
+   a.href = URL.createObjectURL(blob);
+   a.download = `hte_lgc_${current.formula.toLowerCase()}_${Date.now()}.json`;
+   a.click();
+ }
+
+     function sonify(){
+   if(!current) mapFormula();
+   if(!current) return;
+   const AudioCtx = window.AudioContext || window.webkitAudioContext;
+   if(!AudioCtx) return;
+   const ctx = new AudioCtx(), now = ctx.currentTime + 0.05;
+   const limiter = ctx.createDynamicsCompressor();
+   limiter.threshold.setValueAtTime(-12, now);
+   limiter.knee.setValueAtTime(10, now);
+   limiter.ratio.setValueAtTime(12, now);
+   limiter.attack.setValueAtTime(0.003, now);
+   limiter.release.setValueAtTime(0.15, now);
+   limiter.connect(ctx.destination);
+
+   current.nodes.forEach((node, i) => {
+     const osc = ctx.createOscillator(), gain = ctx.createGain();
+     osc.type = current.overlay_state.includes('PIEZO') ? 'triangle' : current.overlay_state.includes('ARMOR') ? 'square' : 'sine';
+     osc.frequency.value = 440 * Math.pow(2, ((60 + node.pitch_class + Math.max(0, node.octave_band-1)*3) - 69) / 12);
+     const start = now + i * 0.16, dur = Math.min(0.7, 0.22 + node.count * 0.07);
+     gain.gain.setValueAtTime(0.0001, start);
+     gain.gain.exponentialRampToValueAtTime(Math.min(0.22, 0.07 + node.count * 0.025), start + 0.03);
+     gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+     osc.connect(gain).connect(limiter); osc.start(start); osc.stop(start + dur + 0.05);
+   });
+ }
+
     function setObservatoryMode(isRigor){
       document.body.classList.toggle('rigor-mode', isRigor);
       $('btnModeV4').classList.toggle('active-v4', !isRigor);
