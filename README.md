@@ -4,7 +4,7 @@
 
 * **Live Interactive Workbench (No Install Required):** [https://thefourceprinciples.github.io/hte-resonance-observatory/web/]
 * **What It Does:** An interactive materials-exploration workbench that maps alloy and compound compositions across all **119 elements (`E0` and `Z = 1..118`)**, analyzes modal field stability and doping sweeps, and exports structured `.json` compound files directly into [https://thefourceprinciples.github.io/fource-md-kernel/] (`1. Import HTE JSON → Δ01`) for mechanical stress and fatigue verification.
-* **Documentation & Walkthrough:** [`USER_GUIDE.md`]
+* **Documentation & Walkthrough:** [USER_GUIDE.md](USER_GUIDE.md)
 
 ---
 
