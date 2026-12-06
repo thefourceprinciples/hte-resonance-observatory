@@ -188,3 +188,27 @@ def build_reproducibility_ledger_entry(
         "raw_element_vectors": raw_vectors,
         "notes": notes,
     }
+def build_hte_signature(
+    formula: str,
+    period: int | None = None,
+    substrate_weight: float = 0.0,
+    seed: int = 42,
+) -> dict:
+    """Backward-compatible wrapper bridging legacy api.py/ledger.py callers to the v2.0 circular rigor engine."""
+    result = evaluate_compound(
+        formula=formula,
+        substrate_weight=substrate_weight,
+        seed=seed,
+    )
+    return {
+        "formula": result.get("formula", formula),
+        "period": period,
+        "substrate_weight": substrate_weight,
+        "circular_coherence": result.get("circular_coherence", 0.0),
+        "angular_dispersion": result.get("angular_dispersion", 1.0),
+        "ci_95_low": result.get("ci_95_low", 0.0),
+        "ci_95_high": result.get("ci_95_high", 0.0),
+        "p_value": result.get("p_value", 1.0),
+        "rigor_status": result.get("rigor_status", "UNVERIFIED"),
+        "elements": result.get("elements", []),
+    }
