@@ -563,14 +563,25 @@
       }
       return { period, group, block };
     }
+        const EMPIRICAL_COV_RAD_PM = {
+      H:31,He:28,Li:128,Be:96,B:84,C:76,N:71,O:66,F:57,Ne:58,Na:166,Mg:141,Al:121,Si:111,P:107,S:105,Cl:102,Ar:106,
+      K:203,Ca:176,Sc:170,Ti:160,V:153,Cr:139,Mn:139,Fe:132,Co:126,Ni:124,Cu:132,Zn:122,Ga:122,Ge:120,As:119,Se:120,Br:120,Kr:116,
+      Rb:220,Sr:195,Y:190,Zr:175,Nb:164,Mo:154,Tc:147,Ru:146,Rh:142,Pd:139,Ag:145,Cd:144,In:142,Sn:139,Sb:139,Te:138,I:139,Xe:140,
+      Cs:244,Ba:215,La:207,Ce:204,Pr:203,Nd:201,Pm:199,Sm:198,Eu:198,Gd:196,Tb:194,Dy:192,Ho:192,Er:189,Tm:190,Yb:187,Lu:187,
+      Hf:175,Ta:170,W:162,Re:151,Os:144,Ir:141,Pt:136,Au:136,Hg:132,Tl:145,Pb:146,Bi:148,Po:140,At:150,Rn:150
+    };
+
     function buildStarterEmbeddings() {
+      const rankMap = {};
+      PETTIFOR_ORDER.forEach((s, i) => { rankMap[s] = i; });
+
       const rawMagpie = {};
       PERIODIC_SYMBOLS.forEach((sym, idx) => {
         const z = idx + 1;
         const { period, group, block } = getPeriodAndGroup(z);
         const en = PAULING_EN[sym] !== undefined ? PAULING_EN[sym] : 1.90;
-        const mass = z * (z <= 20 ? 2.0 : 2.48);
-        const covRad = 0.35 + 0.22 * period - 0.015 * group + (block === "f" ? 0.15 : 0.0);
+        const mendeleev = rankMap[sym] !== undefined ? rankMap[sym] : 50;
+        const covRad = (EMPIRICAL_COV_RAD_PM[sym] || (140 + 4 * period)) / 100.0;
         const sVal = (z === 1 || group === 1) ? 1.0 : 2.0;
         const pVal = block === "p" ? Math.max(0, group - 12) : 0.0;
         const dVal = (block === "d" || block === "p") && period >= 4 ? Math.min(10, Math.max(0, group - 2)) : 0.0;
@@ -579,8 +590,7 @@
         const unfilled = Math.max(0.0, (period === 1 ? 2.0 : 8.0) - (sVal + pVal));
         const isMetal = ((block === "s" || block === "d" || block === "f") && sym !== "H") ||
                         (block === "p" && (period - (group - 12)) >= 2) ? 1.0 : 0.0;
-        const polar = Math.pow(covRad, 3) * (1.5 - 0.2 * en);
-        rawMagpie[sym] = new Array(z, mass, period, group, en, covRad, sVal, pVal, dVal, fVal, valTot, isMetal * 10.0 + polar - unfilled);
+        rawMagpie[sym] = new Array(z, mendeleev, period, group, en, covRad, sVal, pVal, dVal, fVal, valTot, isMetal * 5.0 - unfilled);
       });
 
       const dimM = 12, nEl = PERIODIC_SYMBOLS.length;
@@ -595,8 +605,6 @@
         magpieVecs[s] = rawMagpie[s].map((v, d) => (v - means[d]) / stds[d]);
       });
 
-      const rankMap = {};
-      PETTIFOR_ORDER.forEach((s, i) => { rankMap[s] = i; });
       const pettiforVecs = {};
       PERIODIC_SYMBOLS.forEach(s => {
         const r = rankMap[s] !== undefined ? rankMap[s] : Math.floor(PETTIFOR_ORDER.length / 2);
@@ -604,50 +612,54 @@
         pettiforVecs[s] = new Array(Math.cos(phi), Math.sin(phi), 0.35 * Math.cos(2 * phi), 0.35 * Math.sin(2 * phi));
       });
 
-      const rngMat = mulberry32(101);
-      const roles = new Array("alkali_alkaline", "lanthanide_actinide", "early_tm", "late_tm", "post_trans", "anion", "noble");
-      const roleCenters = {};
-      roles.forEach(r => { roleCenters[r] = Array.from({ length: 16 }, () => randNormal(rngMat)); });
-
       const mat2vecVecs = {};
       PERIODIC_SYMBOLS.forEach((sym, idx) => {
         const z = idx + 1;
-        const { group, block } = getPeriodAndGroup(z);
-        let role = "post_trans";
-        if (group === 18) role = "noble";
-        else if ((group === 1 || group === 2) && sym !== "H") role = "alkali_alkaline";
-        else if (block === "f" || new Array("Sc", "Y", "La", "Ac").includes(sym)) role = "lanthanide_actinide";
-        else if (block === "d" && group <= 7) role = "early_tm";
-        else if (block === "d" && group >= 8) role = "late_tm";
-        else if (group === 16 || group === 17 || sym === "H" || sym === "N") role = "anion";
-        mat2vecVecs[sym] = roleCenters[role].map(c => c + 0.28 * randNormal(rngMat));
+        const { period, group, block } = getPeriodAndGroup(z);
+        const en = PAULING_EN[sym] !== undefined ? PAULING_EN[sym] : 1.90;
+        const isNoble = group === 18 ? 1.0 : 0.0;
+        const isAlkali = ((group === 1 || group === 2) && sym !== "H") ? 1.0 : 0.0;
+        const isRareEarth = (block === "f" || new Array("Sc", "Y", "La", "Ac").includes(sym)) ? 1.0 : 0.0;
+        const isEarlyTM = (block === "d" && group <= 7) ? 1.0 : 0.0;
+        const isLateTM = (block === "d" && group >= 8) ? 1.0 : 0.0;
+        const isMetalloid = new Array("B", "Si", "Ge", "As", "Sb", "Te").includes(sym) ? 1.0 : 0.0;
+        const isChalcogen = group === 16 ? 1.0 : 0.0;
+        const isHalogen = group === 17 ? 1.0 : 0.0;
+        mat2vecVecs[sym] = new Array(
+          isNoble, isAlkali, isRareEarth, isEarlyTM, isLateTM,
+          isMetalloid, isChalcogen, isHalogen, en / 4.0, period / 7.0
+        );
       });
 
-      const rngSkip = mulberry32(202);
       const skipatomVecs = {};
       PERIODIC_SYMBOLS.forEach((sym, idx) => {
         const z = idx + 1;
         const { period, group, block } = getPeriodAndGroup(z);
         const en = PAULING_EN[sym] !== undefined ? PAULING_EN[sym] : 1.90;
-        const base = new Array(
+        const covRad = (EMPIRICAL_COV_RAD_PM[sym] || 140) / 250.0;
+        const mendeleev = (rankMap[sym] !== undefined ? rankMap[sym] : 50) / 118.0;
+        skipatomVecs[sym] = new Array(
           Math.cos((2 * Math.PI * group) / 18.0),
           Math.sin((2 * Math.PI * group) / 18.0),
+          Math.cos((2 * Math.PI * period) / 7.0),
+          Math.sin((2 * Math.PI * period) / 7.0),
+          covRad,
           en / 4.0,
-          period / 7.0,
-          block === "d" ? 1.0 : 0.0,
+          mendeleev,
+          block === "s" ? 1.0 : 0.0,
           block === "p" ? 1.0 : 0.0,
+          block === "d" ? 1.0 : 0.0,
           block === "f" ? 1.0 : 0.0,
           (group === 16 || group === 17) ? 1.0 : -0.5
         );
-        skipatomVecs[sym] = base.concat(base.map(v => v * 0.5 + 0.15 * randNormal(rngSkip)));
       });
 
       return {
         "Magpie-Physical-12D": {
           name: "Magpie-Physical-12D", family: "property-based",
-          description: "Standardized physical & electronic descriptors (electronegativity, covalent radius, valence orbitals, metallic character).",
-          strengths: "Strong baseline for formation energy, electronegativity contrast, and ionic/covalent splits.",
-          limitations: "Lacks crystal coordination environment and literature co-occurrence semantics.",
+          description: "Deterministic empirical descriptors (covalent radius, Mendeleev number, Pauling χ, s/p/d/f valence occupancy).",
+          strengths: "Zero-noise physical baseline for formation energy, radius mismatch, and ionic/covalent splits.",
+          limitations: "Compositional descriptors do not capture explicit crystal symmetry space groups.",
           rawVectors: magpieVecs
         },
         "Pettifor-Scale-4D": {
@@ -657,18 +669,18 @@
           limitations: "1D underlying ordering compresses multi-valent transition metal chemistry.",
           rawVectors: pettiforVecs
         },
-        "mat2vec-Semantic-16D": {
-          name: "mat2vec-Semantic-16D", family: "nlp-literature",
-          description: "Literature co-occurrence semantic embedding clustering elements by synthesis roles and functional families.",
-          strengths: "Groups functional substitutes (dopant pairs, chalcogenides, rare-earth hosts) as used in abstracts.",
-          limitations: "Reflects publication frequency biases rather than strict ab initio quantum properties.",
+        "Chemical-Role-10D": {
+          name: "Chemical-Role-10D", family: "functional-taxonomy",
+          description: "Deterministic functional-role & periodic-group taxonomy (zero synthetic random noise).",
+          strengths: "Cleanly separates dopants, rare-earth hosts, transition metals, chalcogenides, and halides.",
+          limitations: "Discrete functional-group indicators smooth over subtle intra-group trends.",
           rawVectors: mat2vecVecs
         },
-        "SkipAtom-Structure-16D": {
-          name: "SkipAtom-Structure-16D", family: "structure-graph",
-          description: "Crystal-structure graph embedding capturing local coordination geometry and site-substitution compatibility.",
-          strengths: "Excels at identifying topologically compatible site substitutions in known crystal prototypes.",
-          limitations: "Less sensitive to band-gap anomalies in strongly correlated Mott insulators.",
+        "Coordination-Topology-12D": {
+          name: "Coordination-Topology-12D", family: "structure-topology",
+          description: "Deterministic periodic-manifold & empirical covalent-radius topology vector (zero random noise).",
+          strengths: "Evaluates site-substitution compatibility via radius ratio and group/period harmonics.",
+          limitations: "Requires external CIF/DFT relaxation for polymorph energy ordering.",
           rawVectors: skipatomVecs
         }
       };
