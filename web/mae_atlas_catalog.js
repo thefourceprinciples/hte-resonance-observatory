@@ -1,5 +1,6 @@
-// web/mae_atlas_catalog.js — Materials Atlas Entry (MAE) Ontology & Catalog
+// web/mae_atlas_catalog.js — Turnkey Materials Atlas Entry (MAE) Catalog
 window.MAE_ATLAS_CATALOG = {
+  version: "1.1.0",
   ontology_classes: [
     "E0: Element Anchors (119)",
     "E1: Material Nodes",
@@ -8,12 +9,6 @@ window.MAE_ATLAS_CATALOG = {
     "E4: Behavior Profiles",
     "E5: Pathways / Transitions"
   ],
-  identity_clusters: {
-    Conductive: ["Cu", "Al", "Zn"],
-    Magnetic: ["Fe", "Ni", "Co"],
-    Bridge: ["C", "Si"],
-    Dielectric: ["O", "B", "N"]
-  },
   entries: {
     "MATLAS-E001": {
       id: "MATLAS-E001",
@@ -75,7 +70,7 @@ window.MAE_ATLAS_CATALOG = {
     "MAE-CERAMIC-001": {
       id: "MAE-CERAMIC-001",
       title: "Boundary-State Ceramics & Matter-Reorganization Stack",
-      anchor_elements: ["Si", "C", "O", "Al", "Zr", "B", "N"],
+      anchor_elements: ["Si", "Al", "Zr", "Ti"],
       hte_coord: "Dielectric / Refractory Constraint Lattice (SiC, Al2O3, ZrO2, h-BN)",
       classification: "Boundary-State Material / Thermal & Phonon Router",
       promotion_level: "Level 3 -> Level 4 (Thermal Shock & Interface Gate)",
