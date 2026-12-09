@@ -441,9 +441,31 @@
           <button type="button" class="btn primary" id="copyMdBtn" onclick="copyDossierMarkdown()">&#128203; Copy .md</button>
         </div>
       </div>
+            <div class="subcard" style="margin-bottom:8px;border-color:rgba(56,189,248,0.35);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong style="font-size:11px;text-transform:uppercase;color:var(--accent);">Materials Atlas (MAE) Stack Builder</strong>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span id="maePromoBadge" style="font-family:var(--mono);font-size:10px;color:var(--gold);">L2 Gate</span>
+            <button type="button" class="btn" style="padding:2px 6px;font-size:10px;" onclick="document.getElementById('maeImportInput').click()">+ Import MAE</button>
+            <input type="file" id="maeImportInput" accept=".json,.md,.txt" style="display:none" onchange="importMAEFile(event)" />
+          </div>
+        </div>
+        <div class="control-row" style="margin-bottom:5px;">
+          <select id="maeEntrySelect" style="flex:1;" onchange="renderMAEPanel()"></select>
+        </div>
+        <div class="control-row" style="margin-bottom:5px;">
+          <select id="maeStateSelect" style="flex:1;" onchange="updateMAEReadout()"></select>
+        </div>
+        <div class="control-row" style="margin-bottom:6px;">
+          <select id="maeBoundarySelect" style="flex:1;" onchange="updateMAEReadout()"></select>
+        </div>
+        <div id="maeReadoutBox" style="font-size:11px;color:var(--muted);line-height:1.4;border-top:1px solid var(--border);padding-top:6px;"></div>
+      </div>
+
       <div id="dossierBody" style="overflow-y:auto;flex:1;padding-right:2px;"></div>
     </section>
   </main>
+  <script src="mae_atlas_catalog.js"></script>
   <script>
 
     "use strict";
