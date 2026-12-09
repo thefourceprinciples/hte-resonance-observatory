@@ -1122,12 +1122,15 @@
    const cMod = Math.max(0, Math.min(1, mf.c_modal));
    const cSpec = Math.max(0, Math.min(1, Math.tanh(mf.fource_lock)));
 
-   const payload = {
+      const activeMaeId = $('maeEntrySelect')?.value || null;
+      const payload = {
      spec: "fource-a-v0.1",
      module: "hte_resonance_observatory_lgc",
      timestamp_utc: new Date().toISOString(),
      formula: current.formula,
      overlay_state: current.overlay_state,
+     chemical_feasibility: current.feasibility || null,
+     mae_context: activeMaeId,
      metrics: {
        regime: current.overlay_state,
        r_alpha: +cInf.toFixed(4),
@@ -1137,7 +1140,6 @@
      },
      hte_signature: current
    };
-
    let hex = "unavailable-offline";
    if(window.crypto && crypto.subtle){
      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(payload)));
