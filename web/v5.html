@@ -1220,8 +1220,8 @@
 
     function scanBlindSpots(projections) {
       const mag = projections["Magpie-Physical-12D"];
-      const skip = projections["SkipAtom-Structure-16D"];
-      const mat = projections["mat2vec-Semantic-16D"];
+      const skip = projections["Coordination-Topology-12D"];
+      const mat = projections["Chemical-Role-10D"];
       if (!mag || !skip || !mat) return new Array();
 
       const syms = mag.symbols.slice(0, 86);
@@ -1635,7 +1635,7 @@
         list.querySelectorAll("button[data-pair]").forEach(b => {
           b.addEventListener("click", () => {
             document.getElementById("formulaInput").value = b.dataset.pair;
-            STATE.compareKey = "mat2vec-Semantic-16D";
+            STATE.compareKey = "Chemical-Role-10D";
             populateSelectors();
             updateWorkbench();
           });
