@@ -1351,21 +1351,48 @@
         nullCohs.push(Math.hypot(nx, ny));
       });
 
-      const rCirc = pearsonCorrelation(cohs, ys);
-      const rFull = pearsonCorrelation(norms, ys);
-      const rNull = pearsonCorrelation(nullCohs, ys);
-      const beatsNull = Math.abs(rCirc) > Math.abs(rNull) + 0.05 || Math.abs(rFull) > Math.abs(rNull) + 0.05;
+            function loocvMetrics(xs, targets) {
+        const n = xs.length;
+        const preds = new Array();
+        for (let hold = 0; hold < n; hold++) {
+          let sx = 0, sy = 0, sxx = 0, sxy = 0, cnt = 0;
+          for (let i = 0; i < n; i++) {
+            if (i === hold) continue;
+            sx += xs[i]; sy += targets[i];
+            sxx += xs[i] * xs[i]; sxy += xs[i] * targets[i];
+            cnt++;
+          }
+          const denom = cnt * sxx - sx * sx;
+          const slope = Math.abs(denom) < 1e-12 ? 0 : (cnt * sxy - sx * sy) / denom;
+          const intercept = (sy - slope * sx) / cnt;
+          preds.push(intercept + slope * xs[hold]);
+        }
+        const yMean = targets.reduce((a, b) => a + b, 0) / n;
+        let ssRes = 0, ssTot = 0, absErr = 0;
+        for (let i = 0; i < n; i++) {
+          const err = targets[i] - preds[i];
+          ssRes += err * err;
+          ssTot += Math.pow(targets[i] - yMean, 2);
+          absErr += Math.abs(err);
+        }
+        const r2 = ssTot < 1e-12 ? 0 : 1 - ssRes / ssTot;
+        return { mae: absErr / n, r2, rOos: pearsonCorrelation(preds, targets) };
+      }
+
+      const cvCirc = loocvMetrics(cohs, ys);
+      const cvFull = loocvMetrics(norms, ys);
+      const cvNull = loocvMetrics(nullCohs, ys);
+      const beatsNull = cvCirc.mae < cvNull.mae * 0.95 || cvFull.mae < cvNull.mae * 0.95;
 
       return new Array(
-        `Domain: ${bench.label} (n=${validItems.length})`,
-        `Embedding: ${proj.name} [${proj.hash}]`,
-        `MDS Fidelity r_proj = ${proj.pearsonR.toFixed(4)} | Stress = ${proj.stress.toFixed(4)}`,
-        `  Circular C_θ Pearson r   = ${rCirc.toFixed(4)}`,
-        `  Full-Space ||v||₂ r    = ${rFull.toFixed(4)}`,
-        `  Shuffled-Angle Null r  = ${rNull.toFixed(4)}`,
+        `Domain: ${bench.label} (n=${validItems.length}, Leave-One-Out CV)`,
+        `Embedding: ${proj.name} [${proj.hash}] | MDS r_proj=${proj.pearsonR.toFixed(3)}`,
+        `  Circular C_θ  -> LOOCV MAE: ${cvCirc.mae.toFixed(3)} | OOS r: ${cvCirc.rOos.toFixed(3)}`,
+        `  Full ||v||₂   -> LOOCV MAE: ${cvFull.mae.toFixed(3)} | OOS r: ${cvFull.rOos.toFixed(3)}`,
+        `  Shuffled Null -> LOOCV MAE: ${cvNull.mae.toFixed(3)} | OOS r: ${cvNull.rOos.toFixed(3)}`,
         beatsNull
-          ? `VERDICT: Retains measurable signal over shuffled-angle null.`
-          : `NULL RESULT: Does not exceed shuffled-angle null on this target; rely on full-space regression.`
+          ? `VERDICT: Out-of-sample LOOCV error beats shuffled-angle null.`
+          : `NULL RESULT: Out-of-sample LOOCV does not beat shuffled null; use multi-feature DFT/Magpie regression.`
       ).join("\n");
     }
     const STATE = {
