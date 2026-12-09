@@ -399,9 +399,11 @@
         <label class="mae-only" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--muted);cursor:pointer;">
           <input type="checkbox" id="autoChime" /> Auto-Chime
         </label>
+        <button type="button" class="btn" onclick="toggleFifthLadderHighlight()">Highlight 5th Ladder</button>
         <button type="button" class="btn" onclick="captureAtlas()">+ Log Atlas</button>
         <button type="button" class="btn" onclick="downloadLedger()">Export JSON</button>
         <button type="button" class="btn primary" onclick="exportLGCProvenanceJSON()">Export LGC SHA-256</button>
+        <button type="button" class="btn primary" onclick="exportHoshiMAECapsule()">Export Hoshi Capsule</button>
       </div>
 
       <div id="deltaBanner" style="font-family:var(--mono);font-size:11px;color:var(--accent);background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.25);border-radius:6px;padding:5px 8px;">
