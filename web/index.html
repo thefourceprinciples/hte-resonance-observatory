@@ -1190,6 +1190,166 @@
     }
     function loop(){ const pcs=current?Object.keys(current.pitch_class_histogram).map(Number).sort((a,b)=>a-b):Array.of(); draw(pcs,current?.overlay_state||'VOID'); requestAnimationFrame(loop); }
 
+        const MAE_STORAGE_KEY = 'HTE_CUSTOM_MAE_ENTRIES_V1';
+    function getAllMAEEntries() {
+      const base = (window.MAE_ATLAS_CATALOG && window.MAE_ATLAS_CATALOG.entries) ? { ...window.MAE_ATLAS_CATALOG.entries } : {};
+      try {
+        const custom = JSON.parse(localStorage.getItem(MAE_STORAGE_KEY) || '{}');
+        Object.assign(base, custom);
+      } catch (_) {}
+      return base;
+    }
+
+    function populateMAESelector(preferredId = null) {
+      const sel = $('maeEntrySelect');
+      if (!sel) return;
+      const entries = getAllMAEEntries();
+      const keys = Object.keys(entries);
+      if (!keys.length) return;
+      const activeKey = (preferredId && entries[preferredId]) ? preferredId : (entries[sel.value] ? sel.value : keys[0]);
+      sel.innerHTML = keys.map(k => `<option value="${k}" ${k === activeKey ? 'selected' : ''}>${entries[k].id} // ${entries[k].title}</option>`).join('');
+      renderMAEPanel();
+    }
+
+    function syncMAEToElement(sym) {
+      const entries = getAllMAEEntries();
+      const match = Object.values(entries).find(e => Array.isArray(e.anchor_elements) && e.anchor_elements.includes(sym));
+      if (match) populateMAESelector(match.id);
+    }
+
+    let fifthHighlightOn = false;
+    function toggleFifthLadderHighlight() {
+      fifthHighlightOn = !fifthHighlightOn;
+      const rootZ = current && current.nodes && current.nodes.length ? current.nodes.at(0).atomic_number : (Z[activeDossierSym] || 1);
+      const ladderZs = new Set();
+      if (rootZ >= 1) {
+        for (let n = 0; n < 6; n++) {
+          const zStep = rootZ + 7 * n;
+          if (Z_TO_SYM[zStep]) ladderZs.add(zStep);
+        }
+      }
+      Array.from(document.querySelectorAll('.grid button')).forEach((b, i) => {
+        b.classList.toggle('fifth-highlight', fifthHighlightOn && ladderZs.has(i));
+      });
+    }
+
+    function renderMAEPanel() {
+      const entries = getAllMAEEntries();
+      const key = $('maeEntrySelect')?.value;
+      const entry = entries[key];
+      if (!entry) return;
+      $('maePromoBadge').textContent = entry.promotion_level || 'Level 2 Gate';
+      $('maeStateSelect').innerHTML = (entry.states || ['Default State']).map((s, idx) => `<option value="${idx}">State (E2): ${s}</option>`).join('');
+      $('maeBoundarySelect').innerHTML = (entry.boundaries || ['Free Bulk']).map((b, idx) => `<option value="${idx}">Boundary (E3): ${b}</option>`).join('');
+      updateMAEReadout();
+    }
+
+    function updateMAEReadout() {
+      const entries = getAllMAEEntries();
+      const entry = entries[$('maeEntrySelect')?.value];
+      if (!entry) return;
+      const st = (entry.states || [])[Number($('maeStateSelect')?.value || 0)] || '';
+      const bd = (entry.boundaries || [])[Number($('maeBoundarySelect')?.value || 0)] || '';
+      $('maeReadoutBox').innerHTML = `
+        <div style="color:var(--text);margin-bottom:4px;"><strong>Invariant:</strong> ${entry.invariant}</div>
+        <div><strong>Anchors (E0):</strong> ${(entry.anchor_elements || []).join(', ') || 'All'} &bull; <strong>5th Ladder:</strong> ${(entry.fifth_ladder || []).join(' → ') || 'N/A'}</div>
+        <div style="margin-top:3px;"><strong>Active Stack (E1+E2+E3):</strong> ${st} + ${bd}</div>
+        ${entry.quarantine?.length ? `<div style="margin-top:4px;color:#fca5a5;"><strong>Quarantine Gate:</strong> ${entry.quarantine[0]}</div>` : ''}
+      `;
+    }
+
+    async function importMAEFile(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+      try {
+        const raw = await file.text();
+        let entryObj = null;
+        try {
+          const parsed = JSON.parse(raw);
+          entryObj = parsed.id ? parsed : (parsed.entries ? Object.values(parsed.entries)[0] : null);
+        } catch (_) {
+          const idMatch = raw.match(/\b(MAE-[A-Z0-9-]+|MATLAS-[A-Z0-9-]+)\b/i);
+          const id = idMatch ? idMatch[1].toUpperCase() : `MAE-${file.name.replace(/\.[^.]+$/, '').toUpperCase().slice(0, 18)}`;
+          const lines = raw.split('\n').map(l => l.replace(/^#+\s*/, '').trim()).filter(Boolean);
+          const title = lines.find(l => !l.startsWith(id) && l.length <= 95) || id;
+          const invLine = lines.find(l => /invariant|measurement decides|defects decide|organizes how energy/i.test(l)) || lines[1] || title;
+          const retLine = lines.find(l => /return phrase/i.test(l)) || 'Measurement decides promotion.';
+          const foundSyms = Array.from(new Set((raw.match(/\b(H|He|Li|Be|B|C|N|O|F|Ne|Na|Mg|Al|Si|P|S|Cl|Ar|Ti|Fe|Co|Ni|Cu|Zn|Zr|Mo|Pd|Ag|Au)\b/g) || []))).slice(0, 8);
+          entryObj = {
+            id,
+            title,
+            anchor_elements: foundSyms.length ? foundSyms : ['C'],
+            classification: 'Imported Materials Atlas Entry',
+            promotion_level: 'Level 2 -> Level 3 (Imported)',
+            invariant: invLine.slice(0, 220),
+            return_phrase: retLine.slice(0, 140),
+            states: ['Baseline Lattice State', 'Patterned / Aperture State', 'Defect-Tuned State'],
+            boundaries: ['Free Bulk', 'Dielectric Spacer Stack', 'Controlled Interface'],
+            fifth_ladder: foundSyms.length ? fifthLadder(Z[foundSyms[0]] || 1).split(' → ') : [],
+            quarantine: ['Measurement decides promotion — requires matched controls.']
+          };
+        }
+        if (!entryObj || !entryObj.id) return;
+        const custom = JSON.parse(localStorage.getItem(MAE_STORAGE_KEY) || '{}');
+        custom[entryObj.id] = entryObj;
+        localStorage.setItem(MAE_STORAGE_KEY, JSON.stringify(custom));
+        populateMAESelector(entryObj.id);
+        $('deltaBanner').innerHTML = `Imported Materials Atlas Entry <strong>${entryObj.id}</strong> (${entryObj.title}).`;
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    async function exportHoshiMAECapsule() {
+      if (!current) mapFormula();
+      const entries = getAllMAEEntries();
+      const entry = entries[$('maeEntrySelect')?.value];
+      const st = (entry?.states || [])[Number($('maeStateSelect')?.value || 0)] || current.overlay_state;
+      const bd = (entry?.boundaries || [])[Number($('maeBoundarySelect')?.value || 0)] || current.boundary_context;
+      const frId = entry?.id === 'MATLAS-E001' ? 'FR-201' : entry?.id === 'MAE-GRAPHENE-001' ? 'FR-202' : entry?.id === 'MAE-CERAMIC-001' ? 'FR-203' : `FR-${200 + Object.keys(entries).length}`;
+
+      const bodyMd = [
+        `# ${entry ? entry.id : current.entry_id} — ${entry ? entry.title : current.formula}`,
+        `- **HTE Formula:** \`${current.formula}\` | **Overlay State:** \`${current.overlay_state}\` | **C_HTE:** \`${current.c_hte_unison}\` | **Fource Lock:** \`${current.modal_field.fource_lock}\``,
+        `- **Selected State (E2):** ${st}`,
+        `- **Selected Boundary (E3):** ${bd}`,
+        `- **Promotion Gate:** ${entry ? entry.promotion_level : 'Level 2 Simulation Gate'}`,
+        `- **Canonical Invariant:** ${entry ? entry.invariant : current.interface_profile.risk}`,
+        `- **Fifth Ladder:** ${entry ? (entry.fifth_ladder || []).join(' -> ') : current.fifth_ladder}`
+      ].join('\n');
+
+      let sha = 'unavailable-offline';
+      if (window.crypto && crypto.subtle) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(bodyMd));
+        sha = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      const capsule = {
+        schema: 'LUMEN_ALMANAC_CAPSULE_V1',
+        origin_node: 'hte-resonance-observatory',
+        exported_at: new Date().toISOString(),
+        specimens: [{
+          framework_id: frId,
+          name: entry ? `${entry.id} — ${entry.title}` : `HTE ${current.formula}`,
+          bed: 'RESEARCH',
+          almanac_shelfmark: `ALMANAC::ZONE-200::RESEARCH::${frId}`,
+          status: 'rooted',
+          one_line_invariant: (entry ? entry.invariant : current.interface_profile.risk).slice(0, 180),
+          return_phrase: entry ? entry.return_phrase : 'Measurement decides promotion.',
+          rune_sig: 'ᛡ → ᛥ → ᛪ',
+          sha256: sha,
+          full_text: bodyMd
+        }]
+      };
+
+      const blob = new Blob([JSON.stringify(capsule, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `hte_hoshi_capsule_${frId.toLowerCase()}.json`;
+      a.click();
+    }
+
+    populateMAESelector('MAE-GRAPHENE-001');
     renderElementDossier('H', true);
     updateDiscoveryUI();
     mapFormula();
