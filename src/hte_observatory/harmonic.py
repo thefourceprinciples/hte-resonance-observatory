@@ -188,27 +188,154 @@ def build_reproducibility_ledger_entry(
         "raw_element_vectors": raw_vectors,
         "notes": notes,
     }
+_PITCH_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
+_MODAL_TEMPLATES = [
+    ("Ionian", [0, 2, 4, 5, 7, 9, 11], 11, 4, 7, "Structural Clarity Field", "Coherent symmetric lattice"),
+    ("Dorian", [0, 2, 3, 5, 7, 9, 10], 9, 3, 7, "Restoration Field", "Reversible recovery manifold"),
+    ("Phrygian", [0, 1, 3, 5, 7, 8, 10], 1, 3, 7, "Boundary / Threshold Field", "High-gradient interface boundary"),
+    ("Lydian", [0, 2, 4, 6, 7, 9, 11], 6, 4, 7, "Expansion / Levitation Field", "Extended polar dispersion"),
+    ("Mixolydian", [0, 2, 4, 5, 7, 9, 10], 10, 4, 7, "Continuity Field", "Steady transport channel"),
+    ("Aeolian", [0, 2, 3, 5, 7, 8, 10], 8, 3, 7, "Memory / Gravitational Field", "Hysteretic storage basin"),
+    ("Locrian", [0, 1, 3, 5, 6, 8, 10], 6, 3, 6, "Fracture / Collapse Field", "Tritone instability regime"),
+]
+
 def build_hte_signature(
     formula: str,
+    mapping_mode: str = "raw",
     period: int | None = None,
     substrate_weight: float = 0.0,
     seed: int = 42,
 ) -> dict:
-    """Backward-compatible wrapper bridging legacy api.py/ledger.py callers to the v2.0 circular rigor engine."""
-    result = evaluate_compound(
-        formula=formula,
-        substrate_weight=substrate_weight,
-        seed=seed,
+    """Unified CLV-HTE-001 signature + v2.0 circular rigor builder for api.py and ledger.py."""
+    from .elements import element_coordinates
+
+    weights = parse_stoichiometry(formula)
+    composition: Dict[str, float] = {}
+    histogram: Dict[int, float] = {}
+    weighted_chord: List[int] = []
+
+    for sym, w in weights.items():
+        composition[sym] = round(w, 6)
+        if sym == "E0":
+            pc = 0
+        else:
+            coords = element_coordinates(sym)
+            pc = coords.pitch_group if mapping_mode == "group" else coords.pitch_raw
+        histogram[pc] = round(histogram.get(pc, 0.0) + w, 6)
+        weighted_chord.append(pc)
+
+    unique_pcs = sorted(histogram.keys())
+    interval_walk = [
+        (unique_pcs[i + 1] - unique_pcs[i]) % 12 for i in range(len(unique_pcs) - 1)
+    ]
+
+    if list(weights.keys()) == ["E0"]:
+        overlay_state = "SUBSTRATE_ZERO"
+    elif len(unique_pcs) == 1:
+        overlay_state = "SINGLET_SEED"
+    elif any((b - a) % 12 == 6 for a in unique_pcs for b in unique_pcs):
+        overlay_state = "PIEZO_TENSION"
+    elif len(unique_pcs) >= 4 and any((b - a) % 12 in (1, 11) for a in unique_pcs for b in unique_pcs):
+        overlay_state = "PLASMA_FLUX"
+    elif 7 in unique_pcs:
+        overlay_state = "GOLD_ANCHOR"
+    elif len(unique_pcs) >= 3 and any(p in (0, 5, 8, 10) for p in unique_pcs):
+        overlay_state = "ARMOR_SHIELD"
+    else:
+        overlay_state = "SHADOW_PHASE"
+
+    norm_h = [histogram.get(p, 0.0) for p in range(12)]
+    heatmap_12x7: List[List[float]] = []
+    best = {"score": -1.0, "tonic": 0, "mode": _MODAL_TEMPLATES[0], "fource": 0.0, "c_modal": 0.0, "off": 0.0, "m2": 0.0, "tri": 0.0}
+
+    m2 = sum(
+        norm_h[i] * norm_h[j]
+        for i in range(12)
+        for j in range(i + 1, 12)
+        if (j - i) % 12 in (1, 11)
     )
+    tri = sum(
+        norm_h[i] * norm_h[j]
+        for i in range(12)
+        for j in range(i + 1, 12)
+        if (j - i) % 12 == 6
+    )
+
+    for tonic in range(12):
+        row_scores: List[float] = []
+        for tpl in _MODAL_TEMPLATES:
+            name, intervals, char_iv, third_iv, fifth_iv, field_type, cog_sig = tpl
+            tpl_set = {(tonic + d) % 12 for d in intervals}
+            off_mass = sum(norm_h[p] for p in range(12) if p not in tpl_set)
+            h_root = norm_h[tonic]
+            h_fifth = norm_h[(tonic + fifth_iv) % 12]
+            h_third = norm_h[(tonic + third_iv) % 12]
+            h_char = norm_h[(tonic + char_iv) % 12]
+
+            o_term = min(1.0, (0.5 * h_root + 0.3 * h_fifth + 0.2 * h_third) * 2.0)
+            e_term = max(0.0, 1.0 - off_mass)
+            h_term = min(1.0, 0.25 + 1.5 * h_char)
+            x_term = max(0.0, 1.0 - (m2 + tri))
+            c_modal = o_term * e_term * h_term * x_term
+            fource_lock = (h_root * (h_char + 0.15 * h_fifth)) / (0.05 + off_mass + m2 + tri)
+            row_scores.append(round(c_modal, 6))
+
+            score = c_modal + 0.05 * float(np.tanh(fource_lock))
+            if score > best["score"]:
+                best = {
+                    "score": score,
+                    "tonic": tonic,
+                    "mode": tpl,
+                    "fource": fource_lock,
+                    "c_modal": c_modal,
+                    "off": off_mass,
+                    "m2": m2,
+                    "tri": tri,
+                    "O": o_term,
+                    "E": e_term,
+                    "H": h_term,
+                    "X": x_term,
+                }
+        heatmap_12x7.append(row_scores)
+
+    angles = np.array([(p * np.pi) / 6.0 for p in range(12)], dtype=np.float64)
+    w_arr = np.array(norm_h, dtype=np.float64)
+    circ_coh = float(np.abs(np.sum(w_arr * np.exp(1j * angles))))
+
+    m_name, _, _, _, _, m_field, m_cog = best["mode"]
     return {
-        "formula": result.get("formula", formula),
+        "formula": formula,
         "period": period,
         "substrate_weight": substrate_weight,
-        "circular_coherence": result.get("circular_coherence", 0.0),
-        "angular_dispersion": result.get("angular_dispersion", 1.0),
-        "ci_95_low": result.get("ci_95_low", 0.0),
-        "ci_95_high": result.get("ci_95_high", 0.0),
-        "p_value": result.get("p_value", 1.0),
-        "rigor_status": result.get("rigor_status", "UNVERIFIED"),
-        "elements": result.get("elements", []),
+        "mapping_mode": mapping_mode,
+        "mapping_rule": "group_pi = round((g - 1) * 12 / 18) mod 12" if mapping_mode == "group" else "raw_pi = Z mod 12",
+        "composition": composition,
+        "weighted_chord": weighted_chord,
+        "pitch_class_histogram": histogram,
+        "interval_walk": interval_walk,
+        "overlay_state": overlay_state,
+        "circular_coherence": round(circ_coh, 6),
+        "angular_dispersion": round(max(0.0, 1.0 - circ_coh), 6),
+        "modal_field": {
+            "optimal_tonic": best["tonic"],
+            "optimal_tonic_name": _PITCH_NAMES[best["tonic"]],
+            "optimal_mode": m_name,
+            "field_type": m_field,
+            "cognitive_signature": m_cog,
+            "fource_lock": round(best["fource"], 6),
+            "c_modal": round(best["c_modal"], 6),
+            "heatmap_12x7": heatmap_12x7,
+            "coherence_components": {
+                "O": round(best.get("O", 0.0), 4),
+                "E": round(best.get("E", 0.0), 4),
+                "H": round(best.get("H", 0.0), 4),
+                "X": round(best.get("X", 0.0), 4),
+            },
+            "friction": {
+                "off_template": round(best["off"], 4),
+                "minor_second": round(best["m2"], 4),
+                "tritone": round(best["tri"], 4),
+            },
+        },
     }
+
