@@ -1,97 +1,97 @@
-// web/mae_atlas_catalog.js — Turnkey Materials Atlas Entry (MAE) Catalog
+// web/mae_atlas_catalog.js — Standardized Materials Atlas Entry (MAE) Schema (v1.2)
 window.MAE_ATLAS_CATALOG = {
-  version: "1.1.0",
+  version: "1.2.0",
   ontology_classes: [
-    "E0: Element Anchors (119)",
-    "E1: Material Nodes",
-    "E2: State Variants",
-    "E3: Boundary Conditions",
-    "E4: Behavior Profiles",
-    "E5: Pathways / Transitions"
+    "E0: Elemental Reference Nodes (Z = 0..118)",
+    "E1: Base Material & Crystal Phases",
+    "E2: Processing, Patterning & Excitation States",
+    "E3: Interface & Boundary Conditions",
+    "E4: Measured Transport & Spectral Profiles",
+    "E5: Phase & Composition Transition Pathways"
   ],
   entries: {
     "MATLAS-E001": {
       id: "MATLAS-E001",
-      title: "Hydrogen — Origin Carrier & Fifth-Ladder Root",
+      title: "Hydrogen — Interstitial Carrier, Proton Conductor & Isotope Platform",
       anchor_elements: ["H"],
-      hte_coord: "HTE(1, 1) // Pitch Class 1, Octave 1",
-      classification: "Element / Gas / Plasma Seed / Hydride Former / Isotope Platform",
-      promotion_level: "Level 4 — Experimental Measurement",
-      invariant: "Hydrogen = Origin Carrier: the first HTE note, the smallest material actor, and the most boundary-sensitive seed of energy, storage, plasma, and lattice interaction.",
-      return_phrase: "Hydrogen is the first note of matter, but it only becomes a song under constraint.",
+      hte_coord: "HTE(1, 1) // Group 1, Period 1, 1s1",
+      classification: "Diatomic Gas / Protonic Carrier / Metal Hydride / Plasma Feedstock",
+      promotion_level: "TRL-6 / Experimental Benchmark Verified",
+      invariant: "Bulk composition alone does not govern hydrogen transport; surface dissociation, interstitial diffusion, and containment permeability determine system stability.",
+      return_phrase: "Verify interface permeability and embrittlement thresholds prior to pressurization.",
       states: [
-        "H2 Diatomic Gas (Fuel / High Diffusivity Carrier)",
-        "H+ Protonic State (PEM / Acid-Base Transfer)",
-        "Metal Hydride / Interstitial (Shadow State Storage)",
-        "Deuterium / Tritium Isotope Platform (Z=1, p=1)",
-        "Ionized Plasma Seed (High-Excitation Regime)"
+        "H2 Molecular Gas (Compressed / Cryogenic Storage Regime)",
+        "H+ Protonic Transport (PEM & Solid-Oxide Ion Exchange)",
+        "Interstitial Metal Hydride (Solid-State Lattice Absorption)",
+        "Deuterium / Tritium Isotopic Substitution (Mass-Shifted Phonon/Nuclear)",
+        "Ionized Plasma State (High-Excitation Discharge Regime)"
       ],
       boundaries: [
-        "Metal Lattice Interface (Embrittlement & Crack-Growth Risk)",
-        "High-Pressure / Cryogenic Containment (Permeation Gate)",
-        "Proton Exchange Membrane (Coherent Gold-State Transfer)",
-        "Palladium / Host Lattice Loading (Shadow Storage)"
+        "Structural Steel / Alloy Interface (Hydrogen Embrittlement & Fatigue Acceleration)",
+        "Elastomer / Polymer Seal Interface (High-Diffusivity Permeation Loss)",
+        "Ceramic / Protonic Membrane (Selective Ion Conduction & Thermal Gradient)",
+        "Catalytic Noble-Metal Host (Pd/Pt Dissociative Surface Loading)"
       ],
       fifth_ladder: ["H", "O", "P", "Ti", "Cu", "Kr"],
       quarantine: [
-        "Hydrogen is not 'infinite energy' — behavior is strictly governed by boundary confinement."
+        "Requires ASTM G142 / ISO 11114 embrittlement and leak-rate verification for metallic containment.",
+        "Net system energy density must account for compression, liquefaction, or host-lattice mass overhead."
       ]
     },
     "MAE-GRAPHENE-001": {
       id: "MAE-GRAPHENE-001",
-      title: "Graphene, Harmonic Constraint Modes & Graphene–Kagome Nanomesh",
+      title: "2D sp2 Carbon & Patterned Graphene–Dielectric Heterostructures",
       anchor_elements: ["C", "B", "N", "O", "Mo", "W", "S", "Au"],
-      hte_coord: "C (Pitch 6) + B-N Dielectric Spacer + Kagome Edge-Line-Graph Aperture",
-      classification: "2D Crystal / Conductive Boundary / Heterostructure / Aperture Platform",
-      promotion_level: "Level 2 -> Level 3 (Simulation-First Gate)",
-      invariant: "Defects decide which physics is allowed to appear; measurement decides promotion.",
-      return_phrase: "Clean the lattice, reveal the flow. Weave the honeycomb into an aperture.",
+      hte_coord: "sp2 Honeycomb Lattice + Isostructural h-BN Spacer + Line-Graph Aperture Mask",
+      classification: "2D Crystalline Conductor / van der Waals Heterostructure / Tunable Metasurface",
+      promotion_level: "Gate 2 -> Gate 3 (EM/Transport Simulation Required)",
+      invariant: "Carrier mobility, collective hydrodynamic transport, and spectral tunability are bounded by defect density, substrate dielectric disorder, and aperture fill factor.",
+      return_phrase: "Validate defect density via Raman ID/IG ratio and benchmark against matched fill-factor controls.",
       states: [
-        "P0 — Plain Graphene / h-BN Boundary (Baseline)",
-        "P1 — Non-Kagome Control (Matched Fill-Factor Bars/Rings)",
-        "P2 — Regular Kagome Aperture Layer",
-        "P3 — Harmonic-Ratio Kagome (2:1, 3:2, 4:3, 9:8 Spacing)",
-        "P4 — Spirograph-Derived Recurrence Kagome",
-        "P5 — Defect-Tuned Kagome (Controlled Missing Nodes/Bridges)"
+        "P0 — Unpatterned Monolayer Graphene / h-BN Reference Stack",
+        "P1 — Non-Kagome Periodic Control (Matched Fill-Factor Bars/Rings)",
+        "P2 — Uniform Kagome-Lattice Aperture Array",
+        "P3 — Multi-Scale Harmonic-Spaced Array (2:1, 3:2, 4:3 Pitch Ratios)",
+        "P4 — Aperiodic / Recurrence-Modulated Aperture Geometry",
+        "P5 — Engineered Defect-Gradient Lattice (Controlled Bridge/Node Modulation)"
       ],
       boundaries: [
-        "h-BN Clean Dielectric Spacer (Vertical/Lateral van der Waals Stack)",
-        "THz / Microwave Metasurface (0.5–3.0 THz Tunable Carrier Plane)",
-        "Nanoporous Molecular/Ion Sieve (1–50 nm Patterned Ribbons)",
-        "Battery / Tire Smart Strain-Sensing Composite Layer"
+        "h-BN Encapsulation Stack (Atomically Flat Dielectric Isolation)",
+        "Terahertz / Microwave Metasurface (0.5–3.0 THz Gate-Tunable Impedance)",
+        "Nanoporous Separation Membrane (1–50 nm Molecular/Ionic Sieving)",
+        "Elastomer / Electrode Composite Interface (Piezoresistive Strain & Thermal Spreading)"
       ],
       fifth_ladder: ["C", "F", "S", "V", "Zn", "Br"],
       quarantine: [
-        "Graphene is honeycomb, not secretly kagome.",
-        "Pythagorean ratios are design grammar, not direct physical forces.",
-        "Visual symmetry never equals functional performance without matched controls."
+        "Must demonstrate statistically significant ΔQ, Δf/f0, or transmission contrast over matched fill-factor control P1.",
+        "Geometric pitch ratios act strictly as spatial design parameters and require physical instantiation."
       ]
     },
     "MAE-CERAMIC-001": {
       id: "MAE-CERAMIC-001",
-      title: "Boundary-State Ceramics & Matter-Reorganization Stack",
+      title: "High-Constraint Refractory & Active Transducing Ceramic Stacks",
       anchor_elements: ["Si", "Al", "Zr", "Ti"],
-      hte_coord: "Dielectric / Refractory Constraint Lattice (SiC, Al2O3, ZrO2, h-BN)",
-      classification: "Boundary-State Material / Thermal & Phonon Router",
-      promotion_level: "Level 3 -> Level 4 (Thermal Shock & Interface Gate)",
-      invariant: "Ceramics do not merely resist energy — they organize how energy moves through constraint.",
-      return_phrase: "A cut is a boundary in space. A reorganization is a boundary in state.",
+      hte_coord: "Covalent / Ionic Refractory Matrix (SiC, Al2O3, ZrO2, h-BN)",
+      classification: "Thermal Barrier / Phononic Dielectric / Piezoelectric Structural Ceramic",
+      promotion_level: "Gate 3 -> Gate 4 (Thermal Shock & CTE Interface Verification)",
+      invariant: "Ceramic structural survival is governed by thermal shock parameter (R = σ_f(1-ν)/Eα) and substrate CTE matching rather than static melting temperature alone.",
+      return_phrase: "Match substrate thermal expansion and verify cyclic thermal-shock resistance prior to deployment.",
       states: [
-        "H1 — Passive Barrier (Furnace Lining / Insulator)",
-        "H2 — Managed Boundary (Thermal Barrier Coating / Graded Composite)",
-        "H3 — Harmonic Resolution (Radiative Shedding / Piezo / Phononic)",
-        "H4 — Active Coherence Ceramic (Sensor-Integrated Self-Reporting Tile)",
-        "H5 — Ideal Horizon (Design North Star — Non-Claim)"
+        "Grade-1 Passive Thermal Barrier (Refractory Insulation & Wear Liner)",
+        "Grade-2 Graded Interface Composite (CTE-Buffered Coating Stack)",
+        "Grade-3 Radiative / Phononic Router (High-Emissivity & Vibration Damping)",
+        "Grade-4 Instrumented Sensor Tile (Embedded Piezoelectric / Acoustic Emission)"
       ],
       boundaries: [
-        "SHED — High-Emissivity Radiative Heat Rejection",
-        "SPREAD / DAMP — Phonon Pathway & Vibration Attenuation",
-        "BUFFER / SACRIFICE — Compliant Interface & Crack Deflection",
-        "CONVERT — Piezoelectric / Thermoelectric Transduction"
+        "High-Emissivity Radiative Surface (Controlled Infrared Heat Rejection)",
+        "Compliant Metallic Bond Coat (Mismatched CTE Stress Relief)",
+        "Phononic / Acoustic Damping Interface (Brittle Fracture Arrest)",
+        "Piezoelectric / Thermoelectric Layer (In-Situ Strain & Thermal Gradient Readout)"
       ],
       fifth_ladder: ["Si", "Sc", "Ni", "Br", "Mo", "In"],
       quarantine: [
-        "Thermal shock resistance and substrate CTE mismatch govern survival more than raw melting point."
+        "Requires cyclic thermal-shock testing (ASTM C1525) and interfacial delamination inspection before high-flux service.",
+        "Tensile and impact loads must be isolated via compressive pre-load or compliant backing layers."
       ]
     }
   }
