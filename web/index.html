@@ -416,6 +416,7 @@
         <div class="kv-row"><span>Polarity &amp; Valence</span><span id="polarityMetrics">—</span></div>
         <div class="kv-row"><span>Modal Field / Tonic</span><span id="modalField">—</span></div>
         <div class="kv-row"><span>Coherence &amp; Fource Lock</span><span id="fourceScore">—</span></div>
+        <div class="kv-row"><span>Chemical Feasibility Gate</span><span id="chemFeasibility" style="color:var(--good);">—</span></div>
         <div class="kv-row"><span>Boundary / Interface Risk</span><span id="interfaceRisk" style="color:var(--gold);">—</span></div>
         <div class="kv-row"><span>7-State Classification</span><strong id="state" style="color:var(--gold);">—</strong></div>
         <div id="stateExplain" style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);"></div>
@@ -891,6 +892,91 @@
       return best;
     }
 
+        const COV_RADIUS_PM = {
+      E0:0,H:31,He:28,Li:128,Be:96,B:84,C:76,N:71,O:66,F:57,Ne:58,Na:166,Mg:141,Al:121,Si:111,P:107,S:105,Cl:102,Ar:106,
+      K:203,Ca:176,Sc:170,Ti:160,V:153,Cr:139,Mn:139,Fe:132,Co:126,Ni:124,Cu:132,Zn:122,Ga:122,Ge:120,As:119,Se:120,Br:120,Kr:116,
+      Rb:220,Sr:195,Y:190,Zr:175,Nb:164,Mo:154,Tc:147,Ru:146,Rh:142,Pd:139,Ag:145,Cd:144,In:142,Sn:139,Sb:139,Te:138,I:139,Xe:140,
+      Cs:244,Ba:215,La:207,Ce:204,Pr:203,Nd:201,Sm:198,Eu:198,Gd:196,Tb:194,Dy:192,Ho:192,Er:189,Tm:190,Yb:187,Lu:187,
+      Hf:175,Ta:170,W:162,Re:151,Os:144,Ir:141,Pt:136,Au:136,Hg:132,Tl:145,Pb:146,Bi:148
+    };
+
+    const COMMON_OX_STATES = {
+      E0:[0],H:[1,-1],He:[0],Li:[1],Be:[2],B:[3],C:[4,-4,2],N:[-3,3,5],O:[-2,-1],F:[-1],Ne:[0],
+      Na:[1],Mg:[2],Al:[3],Si:[4,-4],P:[5,3,-3],S:[-2,4,6],Cl:[-1,1,3,5,7],Ar:[0],
+      K:[1],Ca:[2],Sc:[3],Ti:[4,3,2],V:[5,4,3,2],Cr:[3,6,2],Mn:[2,4,7,3],Fe:[3,2],Co:[2,3],Ni:[2,3],Cu:[2,1],Zn:[2],
+      Ga:[3],Ge:[4,2],As:[3,5,-3],Se:[-2,4,6],Br:[-1,1,5],Kr:[0,2],
+      Rb:[1],Sr:[2],Y:[3],Zr:[4],Nb:[5,3],Mo:[6,4],Ru:[4,3],Rh:[3],Pd:[2,4],Ag:[1],Cd:[2],In:[3],Sn:[4,2],Sb:[3,5,-3],Te:[-2,4,6],I:[-1,1,5,7],Xe:[0,2,4,6],
+      Cs:[1],Ba:[2],La:[3],Ce:[3,4],Hf:[4],Ta:[5],W:[6,4],Re:[7,4],Os:[4],Ir:[3,4],Pt:[2,4],Au:[3,1],Hg:[2,1],Tl:[1,3],Pb:[2,4],Bi:[3,5]
+    };
+
+    function evaluateChemicalFeasibility(nodes) {
+      const active = nodes.filter(n => n.element !== 'E0' && n.count > 0);
+      if (!active.length) return { chargeStatus: 'NULL SUBSTRATE', chargeOk: true, deltaPct: 0, vec: 0, phaseHint: 'Vacuum / E0' };
+
+      const totCount = active.reduce((s, n) => s + n.count, 0);
+      const rMean = active.reduce((s, n) => s + (n.count / totCount) * (COV_RADIUS_PM[n.element] || 135), 0);
+      const delta = rMean > 0
+        ? Math.sqrt(active.reduce((s, n) => {
+            const ri = COV_RADIUS_PM[n.element] || 135;
+            return s + (n.count / totCount) * Math.pow(1 - ri / rMean, 2);
+          }, 0)) * 100
+        : 0;
+
+      const vec = active.reduce((s, n) => {
+        const g = n.group || 0;
+        const vEl = g <= 2 ? g : (g >= 13 ? g - 10 : g);
+        return s + (n.count / totCount) * vEl;
+      }, 0);
+
+      const allMetals = active.every(n => (n.group >= 1 && n.group <= 12 && n.element !== 'H') || ['Al','Ga','In','Sn','Tl','Pb','Bi'].includes(n.element));
+      if (allMetals) {
+        const phaseHint = vec >= 8.0 ? 'FCC Ductile' : vec >= 6.87 ? 'Duplex FCC+BCC' : 'BCC High-Strength';
+        const hrOk = delta <= 6.6;
+        return {
+          chargeStatus: `Metallic Alloy (${hrOk ? 'Hume-Rothery Solid-Solution OK' : delta <= 15 ? 'Intermetallic / Multi-Phase' : 'Size Mismatch >15%'})`,
+          chargeOk: delta <= 15,
+          deltaPct: Number(delta.toFixed(2)),
+          vec: Number(vec.toFixed(2)),
+          phaseHint
+        };
+      }
+
+      if (active.length === 1) {
+        const el = active[0].element;
+        const isNoble = [2, 10, 18, 36, 54, 86].includes(active[0].atomic_number);
+        return {
+          chargeStatus: isNoble ? 'Inert Noble Monoatomic' : `Elemental Phase (${el})`,
+          chargeOk: true,
+          deltaPct: 0,
+          vec: Number(vec.toFixed(2)),
+          phaseHint: 'Single-Element'
+        };
+      }
+
+      let foundNeutral = false;
+      function dfs(idx, sum) {
+        if (foundNeutral) return;
+        if (idx === active.length) {
+          if (Math.abs(sum) <= 0.15) foundNeutral = true;
+          return;
+        }
+        const n = active[idx];
+        const states = COMMON_OX_STATES[n.element] || Array.of(0);
+        for (const ox of states) dfs(idx + 1, sum + n.count * ox);
+      }
+      if (active.length <= 6) dfs(0, 0);
+
+      const hasNoble = active.some(n => [2, 10, 18].includes(n.atomic_number));
+      const chargeOk = !hasNoble && (foundNeutral || active.length > 6);
+      return {
+        chargeStatus: hasNoble ? 'FAIL (Inert Noble Gas Compound)' : foundNeutral ? 'PASS (Charge-Balanced)' : 'WARN (Non-Stoichiometric / Mixed Valence)',
+        chargeOk,
+        deltaPct: Number(delta.toFixed(2)),
+        vec: Number(vec.toFixed(2)),
+        phaseHint: chargeOk ? 'Compound / Ceramic' : 'Off-Stoichiometry'
+      };
+    }
+
     function buildSignature(formula, mappingMode='group', weightMode='stoich', boundary='free_bulk'){
       const composition = parseFormula(formula);
       const chis = Array.of();
@@ -930,6 +1016,7 @@
         fifth_ladder: fifthLadder(rootNode ? rootNode.atomic_number : 0),
         nodes, pitch_class_histogram:histogram, overlay_state:st,
         interface_profile: BOUNDARY_PROFILES[boundary] || BOUNDARY_PROFILES.free_bulk,
+        feasibility: evaluateChemicalFeasibility(nodes),
         physical:{ delta_chi:deltaChi, mean_chi:meanChi, val_per_atom:valPerAtom },
         modal_field:{ optimal_tonic:modal.tonic, optimal_tonic_name:PITCH.at(modal.tonic), optimal_mode:modal.mode.name, field_type:modal.mode.field, fource_lock:Number(modal.fource.toFixed(4)), c_modal:Number(modal.cModal.toFixed(4)) }
       };
@@ -954,6 +1041,9 @@
       $('polarityMetrics').textContent = `Δχ = ${ph.delta_chi.toFixed(2)} (${bondType}) | Mean χ = ${ph.mean_chi.toFixed(2)} | Val = ${ph.val_per_atom.toFixed(2)}`;
       $('modalField').textContent = `${mf.optimal_tonic_name} ${mf.optimal_mode} (${mf.field_type})`;
       $('fourceScore').textContent = `C_HTE = ${sig.c_hte_unison >= 0 ? '+' : ''}${sig.c_hte_unison.toFixed(2)} | F = ${mf.fource_lock.toFixed(3)} | C_mod = ${mf.c_modal.toFixed(3)}`;
+      const fz = sig.feasibility || { chargeStatus: '—', chargeOk: true, deltaPct: 0, vec: 0, phaseHint: '—' };
+      $('chemFeasibility').textContent = `${fz.chargeStatus} | δ = ${fz.deltaPct.toFixed(2)}% | VEC = ${fz.vec.toFixed(2)} (${fz.phaseHint})`;
+      $('chemFeasibility').style.color = fz.chargeOk ? '#34d399' : '#f87171';
       $('interfaceRisk').textContent = ip.risk;
       $('state').textContent = cat ? cat.label.toUpperCase() : sig.overlay_state;
       $('state').style.color = cat ? cat.color : '#00bfff';
