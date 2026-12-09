@@ -998,6 +998,7 @@
       $('formula').value = stacked;
       if($('dopeBase')){ $('dopeBase').value = stacked; $('dopeSlider').value = 0; $('dopeVal').textContent = '0.00'; drawDopingCurve(0); }
       renderElementDossier(sym, true);
+      if (typeof syncMAEToElement === 'function') syncMAEToElement(sym);
       mapFormula(`Added <strong>${sym}</strong>`);
       if($('autoChime') && $('autoChime').checked && !document.body.classList.contains('rigor-mode')) sonify();
     }
