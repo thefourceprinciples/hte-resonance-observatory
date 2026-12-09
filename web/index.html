@@ -1340,11 +1340,19 @@
       if (!entry) return;
       const st = (entry.states || [])[Number($('maeStateSelect')?.value || 0)] || '';
       const bd = (entry.boundaries || [])[Number($('maeBoundarySelect')?.value || 0)] || '';
+            const metricsHtml = Array.isArray(entry.metrology_metrics) && entry.metrology_metrics.length
+        ? `<div style="margin-top:4px;color:#93c5fd;"><strong>Metrology:</strong> ${entry.metrology_metrics.join(' | ')}</div>`
+        : '';
+      const loadBtn = entry.default_formula
+        ? `<button type="button" class="btn" style="margin-top:5px;padding:2px 7px;font-size:10px;" onclick="loadFormula('${entry.default_formula}')">Evaluate Benchmark (${entry.default_formula})</button>`
+        : '';
       $('maeReadoutBox').innerHTML = `
         <div style="color:var(--text);margin-bottom:4px;"><strong>Invariant:</strong> ${entry.invariant}</div>
         <div><strong>Anchors (E0):</strong> ${(entry.anchor_elements || []).join(', ') || 'All'} &bull; <strong>5th Ladder:</strong> ${(entry.fifth_ladder || []).join(' → ') || 'N/A'}</div>
         <div style="margin-top:3px;"><strong>Active Stack (E1+E2+E3):</strong> ${st} + ${bd}</div>
+        ${metricsHtml}
         ${entry.quarantine?.length ? `<div style="margin-top:4px;color:#fca5a5;"><strong>Quarantine Gate:</strong> ${entry.quarantine[0]}</div>` : ''}
+        ${loadBtn}
       `;
     }
 
