@@ -474,10 +474,11 @@
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
           <h2 style="margin:0;">Materials Atlas Ledger</h2>
-          <div class="btn-row" style="margin:0;">
+                    <div class="btn-row" style="margin:0;">
             <button class="btn primary" id="logEntryBtn">+ Log</button>
             <button class="btn" id="exportJsonBtn">JSON</button>
             <button class="btn" id="exportMdBtn">MD</button>
+            <button class="btn primary" id="exportHoshiCapsuleBtn">Hoshi Capsule</button>
           </div>
         </div>
         <div id="ledgerList" class="ledger-list"></div>
@@ -1638,7 +1639,7 @@
         downloadTextFile("hte_atlas_reproducibility_ledger.json", JSON.stringify(STATE.ledger, null, 2), "application/json");
       });
 
-      document.getElementById("exportMdBtn").addEventListener("click", () => {
+            document.getElementById("exportMdBtn").addEventListener("click", () => {
         const md = new Array(
           "# HTE Resonance Observatory — Reproducibility Ledger",
           "",
@@ -1649,6 +1650,48 @@
           )
         ).join("\n");
         downloadTextFile("hte_atlas_reproducibility_ledger.md", md, "text/markdown");
+      });
+
+      document.getElementById("exportHoshiCapsuleBtn").addEventListener("click", async () => {
+        const proj = STATE.projections[STATE.activeKey];
+        const m = STATE.currentMetrics;
+        if (!proj || !m) return;
+
+        const bodyMd = [
+          `# HTE v5.0 Rigor Screening — ${m.formula}`,
+          `- **Embedding:** \`${proj.name}\` (\`${proj.hash}\`, \`r_proj=${proj.pearsonR.toFixed(3)}\`, \`stress=${proj.stress.toFixed(3)}\`)`,
+          `- **Circular Coherence C_theta:** \`${m.coherence.toFixed(4)}\` (95% CI: \`[${m.ciLow.toFixed(3)}, ${m.ciHigh.toFixed(3)}]\`)`,
+          `- **Null Permutation p-value:** \`${m.pValue.toFixed(4)}\` (500 shuffles, seed=42)`,
+          `- **Full-Space Norm ||v||_2:** \`${m.highDimNorm.toFixed(4)}\``,
+          `- **Stoichiometry:** ${Object.entries(m.weightsMap).map(([k, v]) => `${k}=${v.toFixed(4)}`).join(", ")}`
+        ].join("\n");
+
+        let sha = "unavailable-offline";
+        if (window.crypto && crypto.subtle) {
+          const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(bodyMd));
+          sha = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+        }
+
+        const frId = `FR-${210 + STATE.ledger.length}`;
+        const capsule = {
+          schema: "LUMEN_ALMANAC_CAPSULE_V1",
+          origin_node: "hte-resonance-observatory-v5",
+          exported_at: new Date().toISOString(),
+          specimens: [{
+            framework_id: frId,
+            name: `HTE v5.0 Rigor — ${m.formula} (${proj.name})`,
+            bed: "RESEARCH",
+            almanac_shelfmark: `ALMANAC::ZONE-200::RESEARCH::${frId}`,
+            status: "rooted",
+            one_line_invariant: `C_theta=${m.coherence.toFixed(4)}, p=${m.pValue.toFixed(4)}, r_proj=${proj.pearsonR.toFixed(3)} under ${proj.name}.`,
+            return_phrase: "Statistical null falsification governs promotion.",
+            rune_sig: "ᛡ → ᛥ → ᛪ",
+            sha256: sha,
+            full_text: bodyMd
+          }]
+        };
+
+        downloadTextFile(`hte_v5_hoshi_capsule_${m.formula.toLowerCase()}.json`, JSON.stringify(capsule, null, 2), "application/json");
       });
     });
   </script>
