@@ -1220,32 +1220,50 @@
       return `${base}${el}${Number(x.toFixed(2))}`;
     }
 
-    function drawDopingCurve(activeX = Number($('dopeSlider')?.value || 0.9)){
+     function drawDopingCurve(activeX = Number($('dopeSlider')?.value || 0.9)){
       const dc = $('dopingChart');
       if(!dc) return;
-      dc.width = dc.clientWidth * devicePixelRatio; dc.height = dc.clientHeight * devicePixelRatio;
+      const dpr = window.devicePixelRatio || 1;
+      dc.width = dc.clientWidth * dpr;
+      dc.height = dc.clientHeight * dpr;
       const dctx = dc.getContext('2d'), w = dc.width, h = dc.height;
       dctx.clearRect(0, 0, w, h);
+
       const base = ($('dopeBase')?.value || 'YBa2Cu3O6').trim(), el = ($('dopeEl')?.value || 'O').trim();
-      const mode = $('modeSelect').value, weight = $('weightSelect').value, boundary = $('boundarySelect').value, pts = Array.of();
+      const mode = $('modeSelect').value, weight = $('weightSelect').value, boundary = $('boundarySelect').value, pts = [];
       for(let i = 0; i <= 40; i++){
         const x = i * 0.05;
         try { const sig = buildSignature(buildDopedFormula(base, el, x), mode, weight, boundary); pts.push({ x, f: sig.modal_field.fource_lock }); }
         catch(e) { return; }
       }
+
       const maxF = Math.max(0.5, ...pts.map(p => p.f));
-      dctx.strokeStyle = '#00bfff'; dctx.lineWidth = 2 * devicePixelRatio; dctx.beginPath();
+      const padX = 12 * dpr;
+      const topPad = 24 * dpr;
+      const botPad = 10 * dpr;
+      const plotW = Math.max(10, w - padX * 2);
+      const plotH = Math.max(10, h - topPad - botPad);
+      const toX = x => padX + (x / 2.0) * plotW;
+      const toY = f => h - botPad - (f / maxF) * plotH;
+
+      dctx.fillStyle = '#8b9ec2';
+      dctx.font = `${10 * dpr}px monospace`;
+      dctx.fillText(`Fource Lock Curve (${base} + x·${el}) | Peak F=${maxF.toFixed(2)}`, padX, 14 * dpr);
+
+      dctx.strokeStyle = '#00bfff';
+      dctx.lineWidth = 2 * dpr;
+      dctx.beginPath();
       pts.forEach((p, idx) => {
-        const px = (p.x / 2.0) * (w - 20) + 10, py = h - 10 - (p.f / maxF) * (h - 22);
+        const px = toX(p.x), py = toY(p.f);
         if(idx === 0) dctx.moveTo(px, py); else dctx.lineTo(px, py);
       });
       dctx.stroke();
+
       const curPt = pts.reduce((a, b) => Math.abs(b.x - activeX) < Math.abs(a.x - activeX) ? b : a);
-      dctx.fillStyle = '#ffd700'; dctx.beginPath();
-      dctx.arc((curPt.x / 2.0) * (w - 20) + 10, h - 10 - (curPt.f / maxF) * (h - 22), 4.5 * devicePixelRatio, 0, Math.PI * 2);
+      dctx.fillStyle = '#ffd700';
+      dctx.beginPath();
+      dctx.arc(toX(curPt.x), toY(curPt.f), 4.5 * dpr, 0, Math.PI * 2);
       dctx.fill();
-      dctx.fillStyle = '#8a8a8a'; dctx.font = `${10 * devicePixelRatio}px monospace`;
-      dctx.fillText(`Fource Lock Curve (${base} + x·${el}) | Peak F=${maxF.toFixed(2)}`, 10, 12 * devicePixelRatio);
     }
 
     function applyDoping(val){
