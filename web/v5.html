@@ -1582,7 +1582,7 @@
           });
           for (let d = 0; d < dim; d++) sigma[d] = Math.sqrt(sigma.at(d));
         }
-        featRows.push(new Array(1).concat(mu, sigma));
+        featRows.push(Array.of(1).concat(mu, sigma));
         nullCohs.push(Math.hypot(nx, ny));
       });
 
