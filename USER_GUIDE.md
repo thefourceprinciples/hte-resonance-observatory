@@ -1,111 +1,88 @@
-# HTE Resonance Observatory — User Guide (v2.0 Data-Driven Rigor)
+# HTE Resonance Observatory — User & Laboratory Guide (v5.0 Pre-DFT Rigor)
 
-Welcome to the **HTE Resonance Observatory v2.0**, a data-driven materials exploration workbench. Unlike earlier exploratory versions (`v0.4 MAE`) that mapped elements via arbitrary modular arithmetic (`Z mod 12` and periodic group offsets), **v2.0 derives every angular coordinate, coherence metric, and statistical ranking directly from standardized chemical embeddings** and validates every claim against null models.
-
----
-
-## 1. Understanding the Three-Layer Architecture
-
-To prevent aesthetic or narrative metaphors from ever influencing numerical calculations, the workbench enforces a strict one-way pipeline across three distinct layers:
-
-1. **Layer 1 — Data & Physics (Ground Truth):**
-   - Loads L2-normalized elemental feature vectors (plus `E0` as an explicit zero-vector null baseline).
-   - Projects high-dimensional vectors onto the unit circle $S^1$ ($\theta \in [0, 2\pi)$) via **Classical Multidimensional Scaling (MDS)** on pairwise cosine distances.
-   - Computes stoichiometric weights ($w_i$), circular resultant coherence ($C_\theta$), Dirichlet bootstrap 95% confidence intervals, and periodic permutation $p$-values.
-2. **Layer 2 — Visualization & Interaction:**
-   - Renders the interactive circular manifold wheel, stoichiometric stacking bars, side-by-side comparison overlays, real-time doping sweeps, and continuous-$\theta$ Web Audio sonification ($f_i = 261.63 \times 2^{\theta_i / 2\pi}\text{ Hz}$).
-   - Exposes a continuous coordinate bridge $p_i = \frac{6}{\pi}\theta_i \in [0, 12)$ purely for audio/visual continuity.
-3. **Layer 3 — Interpretive Narrative (Optional & Post-Hoc):**
-   - Translates Layer 1 metrics into plain-language qualitative regimes (*Tightly Clustered*, *Balanced Multi-Sublattice*, or *Polarized / High Chemical Contrast*).
-   - **Strict Isolation:** Layer 3 never feeds back into Layer 1 numbers and disappears completely when **Rigor Mode** is turned on.
+Welcome to the **HTE Resonance Observatory**, a browser-based materials pre-screening and computational falsification workbench. It combines classical physical-metallurgy heuristics (Hume-Rothery atomic-size mismatch, Valence Electron Concentration, and oxidation-state charge balance) with **Classical Multidimensional Scaling (MDS)**, Dirichlet bootstrap confidence intervals, and permutation null audits—running 100% locally in the browser with zero server installation.
 
 ---
 
-## 2. Quickstart Walkthrough (Browser Workbench)
+## 1. Dual-Workbench Architecture
 
-Open `web/index.html` locally in any browser or visit the live GitHub Pages deployment:
-`https://github.io`
+The repository deploys two linked interfaces on GitHub Pages:
 
-### Step A: Choose or Compare Elemental Embeddings (Left Column)
-- **Active Elemental Embedding:** Switch between four built-in 118-element representations:
-  - **`Magpie-Physical-12D` (Default):** Standardized physical and electronic descriptors (Pauling electronegativity, covalent radius, valence orbitals, metallic character). Best for ionic/covalent splits and formation-energy baselines.
-  - **`Pettifor-Scale-4D`:** Continuous harmonic encoding of the Pettifor Mendeleev chemical scale. Best for classical intermetallic structure-map transitions.
-  - **`mat2vec-Semantic-16D`:** Literature co-occurrence semantic embedding grouping elements by functional materials roles and dopant families.
-  - **`SkipAtom-Structure-16D`:** Crystal-structure graph embedding capturing local coordination geometry and site-substitution compatibility.
-- **Inspect Projection Fidelity ($r_{\text{proj}}$ & Stress):** Check the top header pill whenever switching embeddings. $r_{\text{proj}}$ reports the Pearson correlation between true high-dimensional cosine similarities ($\mathbf{v}_i \cdot \mathbf{v}_j$) and circular chord similarities ($\cos(\theta_i - \theta_j)$). Lower stress and higher $r_{\text{proj}}$ indicate less 2D compression distortion.
-- **Side-by-Side Comparison:** Select a second embedding in **Side-by-Side Comparison Embedding** to plot its elemental positions on a dashed inner ring (`R = 0.72`) inside the same wheel. This makes it immediately visible when two representations agree on chemical clustering versus when literature semantics diverge from physical descriptors.
-
-### Step B: Evaluate Compounds & Run Doping Sweeps (Center Column)
-- **Fractional Stoichiometries:** Enter any valid chemical formula—including decimal stoichiometries such as `La0.85Sr0.15CuO4` or `YBa2Cu3O7`—and click **Evaluate**.
-- **Element-0 (`E0`) Null Baseline:** Test `E0` or mixed formulas like `Fe0.5E00.5` to verify null behavior. Because `E0` is anchored as a zero vector at $\theta = 0$, diluting an active compound with `E0` scales its resultant coherence $C_\theta$ linearly toward zero.
-- **Stoichiometric Doping Sweep ($x$):** Drag the slider across $x \in [0.00, 1.00]$ for $\text{La}_{1-x}\text{Sr}_x\text{CuO}_4$ to watch the elemental weights, resultant coherence phasor (green vector), and bootstrap confidence intervals update in real time.
-- **Sonify $\theta$:** Click **Sonify $\theta$** to hear each element's continuous angular position mapped smoothly across an octave (`261.63 Hz` to `523.25 Hz`) with amplitude proportional to its atomic fraction $w_i$.
-
-### Step C: Toggle Rigor Mode (Top Header)
-Click **Rigor Mode: OFF** to switch to **Rigor Mode: ON**:
-- Hides all Layer 3 qualitative narrative panels and `0–12` pitch labels.
-- Switches wheel tick marks from `p = 0..11` to exact radian multiples (`0.00π` to `1.83π`).
-- Surfaces exact mathematical formulas (`|Σ w_i e^{iθ_i}|`, `Dirichlet(α=50w)`, `500 periodic shuffles`, `||Σ w_i v_i||_2`) directly inside the metric tiles.
-- Click **Inspect Raw Vectors** in the left panel to view the exact L2-normalized feature vector and radian angle for every element in the active compound.
+1. **Unified Materials & Metrology Workbench (`web/index.html`)**
+   * **119-Element Grid & Formula Stacker:** Interactive periodic table (`E0` through `Og`) with stoichiometric formula parsing, boundary-condition profiles (`Free Bulk`, `Metal Host / Hydride`, `Ceramic / Proton Matrix`, `Cryo / High-Pressure`, `Plasma Excitation`), and `v0.4 MAE` / `v5.0 Rigor` mode switching.
+   * **Chemical Feasibility Gate:** Evaluates oxidation-state charge neutrality, atomic covalent-radius mismatch ($\delta\%$, flagging Hume-Rothery solid-solution limits at $\delta \le 6.6\%$), and Valence Electron Concentration ($\text{VEC}$) phase stability (`FCC`, `Duplex FCC+BCC`, `BCC`).
+   * **Materials Atlas (MAE) Dossiers (`mae_atlas_catalog.js`):** Eight domain-standardized engineering profiles (`MATLAS-E001`, `MAE-GRAPHENE-001`, `MAE-CERAMIC-001`, `MAE-ALLOY-001`, `MAE-SUPERALLOY-001`, `MAE-SEMI-001`, `MAE-ELECTROLYTE-001`, `MAE-PIEZO-001`) anchored to ASTM/IEEE/AMS metrology metrics and quarantine gates.
+2. **Circular MDS Pre-DFT Rigor Workbench (`web/v5.html`)**
+   * **Layer 1 — Data & Physics (Ground Truth):** Loads L2-normalized deterministic elemental feature vectors (plus `E0` as an explicit zero-norm baseline excluded from the MDS fit), projects them onto $S^1$ ($\theta \in [0, 2\pi)$) via symmetric Jacobi eigendecomposition, and computes circular coherence ($C_\theta$), 95% Dirichlet bootstrap CIs, and 500-shuffle permutation $p$-values.
+   * **Layer 2 — Visualization & Interaction:** Renders the $S^1$ angular manifold, side-by-side embedding comparison ring ($R = 0.72$), universal 2-channel doping sweep ($x \in [0, 1]$) with second-derivative inflection detection, and continuous-$\theta$ Web Audio sonification ($f_i = 261.63 \times 2^{\theta_i / 2\pi}\text{ Hz}$).
+   * **Layer 3 — Interpretive Narrative (Isolated & Post-Hoc):** Translates Layer 1 observables into qualitative screening notes without ever feeding back into Layer 1 calculations; completely hidden when **Rigor Mode: ON** is active.
 
 ---
 
-## 3. Running Null-Model & Ablation Audits
+## 2. Quickstart Walkthrough (`web/v5.html` & `web/index.html`)
 
-Before treating any circular cluster as a physically meaningful correlation, click **Run Null & Ablation Audit** in the left column:
-1. Evaluates the active embedding across a benchmark set of Materials Project compounds with known formation energies ($\Delta H_f$).
-2. Compares the real circular coherence correlation against a **Shuffled-Angle Null Model** (where elemental angles are randomly permuted across the periodic table).
-3. Explicitly flags **`NULL/NEGATIVE RESULT`** whenever 2D circular compression fails to outperform random angle assignments on $\Delta H_f$, reminding you to use full-dimensional vectors (`||Σ w_i v_i||_2`) for quantitative regression.
+Access the live workbenches in any browser:
+* **Unified Workbench:** `https://github.io`
+* **MDS Pre-DFT Rigor Workbench:** `https://github.io`
+
+### Step A: Compare Deterministic Elemental Embeddings (`v5.html` Left Column)
+Switch between four zero-noise, 118-element representations:
+* **`Magpie-Physical-12D` (Default):** Standardized empirical descriptors (Z, Pettifor Mendeleev rank, period, group, Pauling $\chi$, empirical covalent radius, $s/p/d/f$ valence occupancy, and metallic character).
+* **`Pettifor-Scale-4D`:** Continuous harmonic encoding of the Pettifor chemical scale for intermetallic structure-map transitions.
+* **`Chemical-Role-10D`:** Deterministic periodic-group and functional-role taxonomy separating alkali/alkaline-earth dopants, rare earths, early/late transition metals, metalloids, chalcogens, and halides.
+* **`Coordination-Topology-12D`:** Periodic group/period harmonics paired with covalent radius ratios and orbital-block indicators.
+
+Check **Projection Fidelity ($r_{\text{proj}}$ & Stress)** in the top header pill whenever switching embeddings, or select a second embedding in **Side-by-Side Comparison Embedding** to inspect where physical descriptors diverge from functional chemical roles.
+
+### Step B: Evaluate Compounds & 2-Channel Doping Sweeps (`v5.html` Center Column)
+* **Fractional Stoichiometries & Null Baseline:** Test compounds like `La0.85Sr0.15CuO4`, `YBa2Cu3O7`, or `Li7La3Zr2O12`, or test `Fe0.5E00.5` and `E0` to verify that zero-vector dilution collapses $C_\theta \to 0$ with $p = 1.0000$.
+* **Universal 2-Channel Doping Sweep:** Set a fixed host matrix (e.g., `CuO4`), Host Site (`La`), and Dopant (`Sr`), then drag $x \in [0.00, 1.00]$ to track $C_\theta(x)$, full-space norm $\Vert\mathbf{v}(x)\Vert_2$, and the automatic second-derivative inflection point $x^*$.
+
+### Step C: Screen Feasibility & Metrology Gates (`index.html`)
+* Click **v5.0 Rigor** in the top bar of `index.html` to hide exploratory/musical labels.
+* Stack or enter formulas (`FeCrNiCoCu`, `Ni3Al`, `BaTiO3`, `Pd4H3`) to inspect **Chemical Feasibility Gate** outputs ($\delta\%$, $\text{VEC}$, oxidation balance) alongside **Boundary / Interface Risk** profiles and 9-section **MATLAS** dossiers.
+
+---
+
+## 3. Running Null-Model Audits & Hidden Substitute Scans (`v5.html`)
+
+* **Experimental Benchmark Suite (LOOCV vs. Shuffled Null):** Select one of four built-in datasets—Materials Project $\Delta H_f$ (18 phases), Cuprate/Pnictide Superconductors ($T_c$), Metal Hydrides ($\text{wt\% H}_2$), or Solid Electrolytes ($\sigma_{\text{ion}}$)—and click **Run Null & Ablation Audit**. The workbench computes Leave-One-Out Cross-Validation (LOOCV) MAE and out-of-sample Pearson $r$ against a randomly permuted angle baseline, explicitly flagging **`NULL RESULT`** whenever 1D circular compression does not beat random chance.
+* **Hidden Substitute Finder (Blind Spots):** Click **Scan 118 Elements** to rank element pairs with high physical/topological similarity (`Magpie-Physical-12D` + `Coordination-Topology-12D` $> 0.78$) but low functional-role overlap (`Chemical-Role-10D` $< 0.30$), surfacing non-obvious substitution candidates for DFT screening.
 
 ---
 
 ## 4. Loading Custom Elemental Matrices (CSV or JSON)
 
-You can drop any external elemental embedding (such as 200D `mat2vec`, `MatScholar`, `Oliynyk`, or `MEGNet` elemental tables) directly into the browser or Python CLI without changing code.
-
-### Option 1: Browser Drag-and-Drop
-Use the **Drop-In Custom Matrix (.csv or .json)** file picker in the left panel:
-- **CSV Format:** First column must be IUPAC element symbols (`H`, `He`, `Li`, ...); remaining columns must be numeric feature values (header row is auto-detected).
-- **JSON Format:** Either a flat dictionary `{"H": [0.1, -0.4, ...], "He": [...]}` or a structured Observatory bundle containing `"vectors": {...}`.
-- The workbench automatically L2-normalizes each vector, injects `E0`, runs symmetric Jacobi eigendecomposition for Classical MDS, and computes $r_{\text{proj}}$ in milliseconds.
-
-### Option 2: Python CLI Importer
-Convert large external matrices into pre-audited Observatory JSON files from the command line:
-
-```bash
-python scripts/import_external_embedding.py path/to/external_matrix.csv \
-  --output data/my_embedding.json \
-  --name "My-Custom-Embedding" \
-  --family "nlp-literature" \
-  --description "Custom elemental vectors trained on domain literature." \
-  --strengths "High resolution on transition-metal oxides." \
-  --limitations "Unverified on intermetallics."
-```
+Drop any external elemental table (`mat2vec`, `MatScholar`, `Oliynyk`, `MEGNet`) into **Drop-In Custom Matrix (.csv or .json)**:
+* **CSV Format:** First column must be IUPAC element symbols (`H`, `He`, `Li`, ...); remaining columns must be numeric feature values.
+* **JSON Format:** Either `{"H": [0.1, -0.4, ...], ...}` or `{"vectors": {...}}`.
+* Custom matrices are automatically L2-normalized, paired with `E0 = 0`, projected via Classical MDS, and hashed (`FNV-1a`) for ledger provenance.
 
 ---
 
-## 5. Exporting Reproducible Materials Atlas Ledgers
+## 5. Exporting Reproducible Ledgers & Provenance Capsules
 
-Every observation logged in the **Materials Atlas Ledger** (right column) captures full scientific provenance:
-- Click **+ Log** to snapshot the current formula, stoichiometric weights, $C_\theta$, 95% bootstrap CI, permutation $p$-value, full-space norm, embedding name, SHA-256/FNV-1a matrix hash, projection $r_{\text{proj}}$, and raw element vectors.
-- Export your session via **JSON** (`hte_atlas_reproducibility_ledger.json`) for programmatic replay or **MD** (`hte_atlas_reproducibility_ledger.md`) for clean Markdown audit tables.
+* **Materials Atlas Ledger (`v5.html`):** Click **+ Log** to capture timestamped snapshots with embedding hash, $r_{\text{proj}}$, $C_\theta$, 95% bootstrap CI, permutation $p$-value, full-space norm, and raw elemental vectors. Export as **JSON**, **MD**, or a SHA-256 **Hoshi Capsule**.
+* **LGC SHA-256 Export (`index.html`):** Exports a cryptographically hashed JSON provenance record (`sha256:...`) bundling stoichiometry, Chemical Feasibility Gate metrics, and active MAE context.
 
 ---
 
-## 6. Running the Python Rigor & Validation Suite
-
-To run full cross-validated benchmarks (Ridge regression on circular features vs. full-dimensional composition baselines, shuffled-angle ablations, and leave-one-family-out cross-validation):
+## 6. Running the Python Validation Suite
 
 ```bash
-# Install package and test dependencies
 pip install -e ".[dev]"
-
-# Execute all unit, rigor, and HTML/JS smoke tests
 pytest -v
 ```
+
 ---
 
-### Interpreting Validation Outputs
-* **`circular_features_mae` vs. `full_embedding_baseline_mae`:** Quantifies the exact predictive trade-off incurred when compressing a multi-dimensional elemental representation down to $S^1$.
-* **`ablation_shuffled_circle_mae`:** Establishes whether the circular geometry carries genuine chemical ordering beyond random angle assignments.
-* **`family_cv_mae`:** Tests out-of-distribution generalization when an entire structural class (such as perovskites, cuprates, or spinels) is held out during training.
+## 7. Suggested 4-Lab College Course Supplement (`MATS-LAB`)
+
+Instructors in **Materials Science**, **Solid-State Physics**, or **Computational Engineering** can deploy the workbench directly from GitHub Pages with zero student installation:
+
+| Lab | Module Title | Workbench | Student Deliverable |
+| :--- | :--- | :--- | :--- |
+| **Lab 1** | **Stoichiometry, VEC & Hume-Rothery Rules** | `index.html` (`v5.0 Rigor`) | Evaluate `FeCrNiCoCu`, `Ni3Al`, and `SiC`. Record atomic radius mismatch ($\delta\%$), VEC, and charge neutrality, and verify why $\delta \le 6.6\%$ bounds single-phase solid solutions. |
+| **Lab 2** | **Dimensionality Reduction & Projection Stress** | `v5.html` (Layer 1 MDS) | Compare `Magpie-Physical-12D` vs. `Pettifor-Scale-4D`. Record $r_{\text{proj}}$ and Kruskal stress, and explain why compressing 12D descriptors onto $S^1$ introduces angular distortion. |
+| **Lab 3** | **Doping Sweeps & Phase Inflection Points** | `v5.html` (2-Channel Sweep) | Run a substitution sweep on $\text{La}_{1-x}\text{Sr}_x\text{CuO}_4$ ($x \in [0, 1]$). Identify the inflection point $x^*$ in $C_\theta(x)$ and $\Vert\mathbf{v}(x)\Vert_2$, and compare against experimental superconductor phase diagrams. |
+| **Lab 4** | **Null-Hypothesis Falsification & Provenance** | `v5.html` (Benchmarks + Ledger) | Run **Null & Ablation Audits** across all four property datasets. Document which properties beat the shuffled-angle null ($p < 0.05$) vs. where `NULL RESULT` requires full-dimensional regression, and submit an exported `.md` ledger. |
