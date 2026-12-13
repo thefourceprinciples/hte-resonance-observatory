@@ -1,5 +1,7 @@
 # HTE Resonance Observatory (`v5.0 Pre-DFT Rigor` + `v0.4 MAE`)
 
+[![DOI](https://zenodo.org/badge/github/1288300048.svg)](https://doi.org/10.5281/zenodo.25140389)
+
 ## Live Demos & What This Does
 
 * **Unified Materials & Metrology Workbench (`v0.4 MAE` + `v5.0 Rigor`):** "https://thefourceprinciples.github.io/hte-resonance-observatory/web/index.html"
