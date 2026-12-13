@@ -22,8 +22,8 @@ The repository deploys two linked interfaces on GitHub Pages:
 ## 2. Quickstart Walkthrough (`web/v5.html` & `web/index.html`)
 
 Access the live workbenches in any browser:
-* **Unified Workbench:** `[https://github.io](https://thefourceprinciples.github.io/hte-resonance-observatory/web/)`
-* **MDS Pre-DFT Rigor Workbench:** `[https://github.io](https://thefourceprinciples.github.io/hte-resonance-observatory/web/v5.html)`
+* **Unified Workbench:** "(https://thefourceprinciples.github.io/hte-resonance-observatory/web/)"
+* **MDS Pre-DFT Rigor Workbench:** "(https://thefourceprinciples.github.io/hte-resonance-observatory/web/v5.html)"
 
 ### Step A: Compare Deterministic Elemental Embeddings (`v5.html` Left Column)
 Switch between four zero-noise, 118-element representations:
