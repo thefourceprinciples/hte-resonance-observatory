@@ -366,8 +366,12 @@
     <!-- CENTER COLUMN: LAYER 2 CIRCULAR MANIFOLD & UNIVERSAL 2-CHANNEL DOPING SWEEP -->
     <section>
       <div class="card wheel-container">
-        <div style="width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
-          <span class="layer-tag layer-2">Layer 2 &bull; S&sup1; Angular Manifold</span>
+        <div style="width:100%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:0.4rem;">
+          <span class="layer-tag layer-2" style="margin-bottom:0;">Layer 2 &bull; Spatial &amp; Angular Manifold</span>
+          <div style="display:flex;gap:4px;">
+            <button type="button" class="btn primary" id="viewMode2DBtn" style="padding:2px 8px;font-size:0.71rem;">2D S&sup1; Manifold</button>
+            <button type="button" class="btn" id="viewMode3DBtn" style="padding:2px 8px;font-size:0.71rem;">3D Crystal Lattice</button>
+          </div>
           <span class="musical-label" style="font-size:0.74rem;color:var(--accent);">Continuous Pitch Bridge: p = (6/&pi;)&theta;</span>
           <span class="rigor-only" style="font-family:var(--mono);font-size:0.74rem;color:var(--good);">S&sup1; Phase Coordinates &theta; &isin; [0, 2&pi;)</span>
         </div>
@@ -1169,6 +1173,212 @@
       ctx.fill();
     }
 
+        let VIEW_3D_MODE = false;
+    let LATTICE_ROT = { yaw: 0.55, pitch: 0.42, dragging: false, lastX: 0, lastY: 0 };
+
+    function inferCrystalLattice(metrics) {
+      const active = metrics.active || new Array();
+      if (!active.length || metrics.isNullBaseline) {
+        return { prototype: "Vacuum / E0 Substrate", aAng: 0, bondAng: 0, atoms: new Array(), bonds: new Array(), note: "Null baseline (no occupied lattice sites)." };
+      }
+      const sorted = active.slice().sort((a, b) => a.at(1) - b.at(1));
+      const syms = sorted.map(p => p.at(0));
+      const radii = sorted.map(p => (EMPIRICAL_COV_RAD_PM[p.at(0)] || 135) / 100.0);
+      const hasO = syms.includes("O");
+      const atoms = new Array();
+      const bonds = new Array();
+
+      const addAtom = (sym, x, y, z, color, rAng) => atoms.push({ sym, x, y, z, color, rAng });
+      const addBond = (i, j) => bonds.push(new Array(i, j));
+
+      if (hasO && syms.length === 3 && !syms.includes("Cu")) {
+        // ABO3 Cubic Perovskite (e.g., SrTiO3, BaTiO3)
+        const nonO = sorted.filter(p => p.at(0) !== "O");
+        const sA = nonO.at(0).at(0), sB = nonO.at(1).at(0);
+        const rA = (EMPIRICAL_COV_RAD_PM[sA] || 195) / 100.0;
+        const rB = (EMPIRICAL_COV_RAD_PM[sB] || 160) / 100.0;
+        const rO = 0.66;
+        const aAng = Number((2 * (rB + rO)).toFixed(3));
+        const corners = new Array(
+          new Array(0,0,0), new Array(1,0,0), new Array(0,1,0), new Array(1,1,0),
+          new Array(0,0,1), new Array(1,0,1), new Array(0,1,1), new Array(1,1,1)
+        );
+        corners.forEach(c => addAtom(sA, c.at(0), c.at(1), c.at(2), PALETTE.at(0), rA));
+        addAtom(sB, 0.5, 0.5, 0.5, PALETTE.at(1), rB);
+        const faces = new Array(
+          new Array(0.5,0.5,0), new Array(0.5,0.5,1), new Array(0.5,0,0.5),
+          new Array(0.5,1,0.5), new Array(0,0.5,0.5), new Array(1,0.5,0.5)
+        );
+        faces.forEach((f, idx) => { addAtom("O", f.at(0), f.at(1), f.at(2), PALETTE.at(2), rO); addBond(8, 9 + idx); });
+        return {
+          prototype: "Cubic Perovskite (ABO3 / Pm-3m)",
+          aAng,
+          bondAng: Number((aAng / 2).toFixed(3)),
+          atoms, bonds,
+          note: `A-site (${sA}) at corners, B-site (${sB}) body-centered in O6 octahedron.`
+        };
+      }
+
+      if (hasO && syms.includes("Cu")) {
+        // Layered Cuprate Perovskite Slab (e.g., LSCO / YBCO)
+        const cations = sorted.filter(p => p.at(0) !== "O");
+        const sHost = cations.at(0).at(0);
+        const rCu = 1.32, rO = 0.66;
+        const aAng = Number((2 * (rCu + rO)).toFixed(3));
+        const corners = new Array(
+          new Array(0,0,0), new Array(1,0,0), new Array(0,1,0), new Array(1,1,0),
+          new Array(0,0,1), new Array(1,0,1), new Array(0,1,1), new Array(1,1,1)
+        );
+        corners.forEach(c => addAtom(sHost, c.at(0), c.at(1), c.at(2), PALETTE.at(0), 1.65));
+        addAtom("Cu", 0.5, 0.5, 0.5, PALETTE.at(1), rCu);
+        const planeO = new Array(new Array(0.5,0,0.5), new Array(0.5,1,0.5), new Array(0,0.5,0.5), new Array(1,0.5,0.5), new Array(0.5,0.5,0.15), new Array(0.5,0.5,0.85));
+        planeO.forEach((f, idx) => { addAtom("O", f.at(0), f.at(1), f.at(2), PALETTE.at(2), rO); addBond(8, 9 + idx); });
+        return {
+          prototype: "Layered Cuprate Octahedron (CuO2 Plane)",
+          aAng,
+          bondAng: Number((rCu + rO).toFixed(3)),
+          atoms, bonds,
+          note: `In-plane Cu-O conduction sheet with apical oxygen coordination.`
+        };
+      }
+
+      if (syms.length === 2) {
+        // Binary Rock-Salt / Zincblende Cell (e.g., TiNi, GaAs, MgO)
+        const s1 = sorted.at(0).at(0), s2 = sorted.at(1).at(0);
+        const r1 = radii.at(0), r2 = radii.at(1);
+        const aAng = Number((2 * (r1 + r2)).toFixed(3));
+        const corners = new Array(
+          new Array(0,0,0), new Array(1,0,0), new Array(0,1,0), new Array(1,1,0),
+          new Array(0,0,1), new Array(1,0,1), new Array(0,1,1), new Array(1,1,1)
+        );
+        corners.forEach(c => addAtom(s1, c.at(0), c.at(1), c.at(2), PALETTE.at(0), r1));
+        const edges = new Array(
+          new Array(0.5,0,0), new Array(0.5,1,0), new Array(0,0.5,0), new Array(1,0.5,0),
+          new Array(0.5,0,1), new Array(0.5,1,1), new Array(0,0.5,1), new Array(1,0.5,1),
+          new Array(0.5,0.5,0.5)
+        );
+        edges.forEach((e, idx) => { addAtom(s2, e.at(0), e.at(1), e.at(2), PALETTE.at(1), r2); if (idx < 8) addBond(idx, 8 + idx); });
+        return {
+          prototype: "Binary Cubic Cell (B1/B2 Coordination)",
+          aAng,
+          bondAng: Number((r1 + r2).toFixed(3)),
+          atoms, bonds,
+          note: `Nearest-neighbor ${s1}-${s2} spacing estimated from empirical covalent radii.`
+        };
+      }
+
+      // Multi-Component FCC / BCC Solid-Solution Cell
+      const meanR = radii.reduce((acc, r, i) => acc + r * sorted.at(i).at(1), 0) / Math.max(0.01, sorted.reduce((acc, p) => acc + p.at(1), 0));
+      const aAng = Number((2 * Math.SQRT2 * meanR).toFixed(3));
+      const fccSites = new Array(
+        new Array(0,0,0), new Array(1,0,0), new Array(0,1,0), new Array(1,1,0),
+        new Array(0,0,1), new Array(1,0,1), new Array(0,1,1), new Array(1,1,1),
+        new Array(0.5,0.5,0), new Array(0.5,0.5,1), new Array(0.5,0,0.5),
+        new Array(0.5,1,0.5), new Array(0,0.5,0.5), new Array(1,0.5,0.5)
+      );
+      fccSites.forEach((pos, idx) => {
+        const pick = sorted.at(idx % sorted.length);
+        const sym = pick.at(0);
+        const r = (EMPIRICAL_COV_RAD_PM[sym] || 135) / 100.0;
+        addAtom(sym, pos.at(0), pos.at(1), pos.at(2), PALETTE.at(idx % PALETTE.length), r);
+      });
+      return {
+        prototype: "FCC Solid-Solution Supercell (Fm-3m)",
+        aAng,
+        bondAng: Number((2 * meanR).toFixed(3)),
+        atoms, bonds,
+        note: `Stoichiometrically populated 14-site FCC unit cell (drag to rotate).`
+      };
+    }
+
+    function drawCrystalLattice3D(metrics) {
+      const canvas = document.getElementById("wheelCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      const cx = W / 2, cy = H / 2 + 12;
+      ctx.clearRect(0, 0, W, H);
+
+      const cell = inferCrystalLattice(metrics);
+      const scale = 155;
+      const cosY = Math.cos(LATTICE_ROT.yaw), sinY = Math.sin(LATTICE_ROT.yaw);
+      const cosP = Math.cos(LATTICE_ROT.pitch), sinP = Math.sin(LATTICE_ROT.pitch);
+
+      const project3D = (u, v, w) => {
+        const x0 = u - 0.5, y0 = v - 0.5, z0 = w - 0.5;
+        const x1 = x0 * cosY - z0 * sinY;
+        const z1 = x0 * sinY + z0 * cosY;
+        const y2 = y0 * cosP - z1 * sinP;
+        const z2 = y0 * sinP + z1 * cosP;
+        const persp = 2.6 / (2.6 - z2);
+        return { x: cx + x1 * scale * persp, y: cy + y2 * scale * persp, z: z2, persp };
+      };
+
+      // Draw Unit Cell Wireframe Box
+      const boxVerts = new Array(
+        new Array(0,0,0), new Array(1,0,0), new Array(1,1,0), new Array(0,1,0),
+        new Array(0,0,1), new Array(1,0,1), new Array(1,1,1), new Array(0,1,1)
+      ).map(v => project3D(v.at(0), v.at(1), v.at(2)));
+
+      const boxEdges = new Array(
+        new Array(0,1), new Array(1,2), new Array(2,3), new Array(3,0),
+        new Array(4,5), new Array(5,6), new Array(6,7), new Array(7,4),
+        new Array(0,4), new Array(1,5), new Array(2,6), new Array(3,7)
+      );
+
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+      ctx.lineWidth = 1.4;
+      boxEdges.forEach(e => {
+        const p1 = boxVerts.at(e.at(0)), p2 = boxVerts.at(e.at(1));
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+      });
+
+      // Project Atoms & Draw Coordination Bonds
+      const projAtoms = cell.atoms.map((a, idx) => ({ ...a, idx, p: project3D(a.x, a.y, a.z) }));
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.45)";
+      ctx.lineWidth = 1.8;
+      cell.bonds.forEach(b => {
+        const a1 = projAtoms.at(b.at(0)), a2 = projAtoms.at(b.at(1));
+        if (!a1 || !a2) return;
+        ctx.beginPath();
+        ctx.moveTo(a1.p.x, a1.p.y);
+        ctx.lineTo(a2.p.x, a2.p.y);
+        ctx.stroke();
+      });
+
+      // Depth-Sort Atoms Back-to-Front
+      projAtoms.sort((a, b) => a.p.z - b.p.z).forEach(a => {
+        const rad = Math.max(7, Math.min(20, a.rAng * 9.5 * a.p.persp));
+        ctx.fillStyle = a.color;
+        ctx.beginPath();
+        ctx.arc(a.p.x, a.p.y, rad, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.strokeStyle = "#0b0f17";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 10.5px ui-monospace, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(a.sym, a.p.x, a.p.y);
+      });
+
+      // HUD Readout Overlay
+      ctx.fillStyle = "#34d399";
+      ctx.font = "bold 11.5px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`${cell.prototype}`, cx, 36);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "11px ui-monospace, monospace";
+      ctx.fillText(`a = ${cell.aAng} Å | d_NN = ${cell.bondAng} Å (Drag to rotate)`, cx, 54);
+      ctx.fillStyle = "#64748b";
+      ctx.font = "10px ui-monospace, monospace";
+      ctx.fillText(cell.note, cx, H - 28);
+    }
+
     function sonifyCompound(proj, metrics) {
       if (metrics.isNullBaseline || metrics.active.length === 0) return;
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -1473,7 +1683,12 @@
       });
 
       document.getElementById("narrativeText").innerHTML = buildLayer3Narrative(proj, metrics);
-      drawWheel(proj, metrics, compareProj, compareMetrics, STATE.rigorMode);
+            if (VIEW_3D_MODE) {
+        drawCrystalLattice3D(metrics);
+      } else {
+        drawWheel(proj, metrics, compareProj, compareMetrics, STATE.rigorMode);
+      }
+      
       drawUniversalSweep(proj, parseFloat(document.getElementById("dopingSlider").value));
 
       const rawModal = document.getElementById("rawVectorModal");
@@ -1581,6 +1796,40 @@
         e.target.textContent = STATE.rigorMode ? "Rigor Mode: ON" : "Rigor Mode: OFF";
         e.target.classList.toggle("rigor-active", STATE.rigorMode);
         updateWorkbench();
+      });
+      const set3DView = enabled => {
+        VIEW_3D_MODE = enabled;
+        document.getElementById("viewMode2DBtn").classList.toggle("primary", !enabled);
+        document.getElementById("viewMode3DBtn").classList.toggle("primary", enabled);
+        const wc = document.getElementById("wheelCanvas");
+        wc.style.borderRadius = enabled ? "12px" : "50%";
+        wc.style.cursor = enabled ? "grab" : "default";
+        updateWorkbench();
+      };
+      document.getElementById("viewMode2DBtn").addEventListener("click", () => set3DView(false));
+      document.getElementById("viewMode3DBtn").addEventListener("click", () => set3DView(true));
+
+      const wheelCanvas = document.getElementById("wheelCanvas");
+      wheelCanvas.addEventListener("mousedown", e => {
+        if (!VIEW_3D_MODE) return;
+        LATTICE_ROT.dragging = true;
+        LATTICE_ROT.lastX = e.clientX;
+        LATTICE_ROT.lastY = e.clientY;
+        wheelCanvas.style.cursor = "grabbing";
+      });
+      window.addEventListener("mousemove", e => {
+        if (!LATTICE_ROT.dragging || !VIEW_3D_MODE) return;
+        LATTICE_ROT.yaw += (e.clientX - LATTICE_ROT.lastX) * 0.012;
+        LATTICE_ROT.pitch += (e.clientY - LATTICE_ROT.lastY) * 0.012;
+        LATTICE_ROT.lastX = e.clientX;
+        LATTICE_ROT.lastY = e.clientY;
+        if (STATE.currentMetrics) drawCrystalLattice3D(STATE.currentMetrics);
+      });
+      window.addEventListener("mouseup", () => {
+        if (LATTICE_ROT.dragging) {
+          LATTICE_ROT.dragging = false;
+          wheelCanvas.style.cursor = VIEW_3D_MODE ? "grab" : "default";
+        }
       });
 
       document.getElementById("analyzeBtn").addEventListener("click", updateWorkbench);
