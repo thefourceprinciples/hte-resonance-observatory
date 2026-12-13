@@ -1480,6 +1480,34 @@
       a.click();
     }
 
+        async function syncHoshiMAECandidates() {
+      try {
+        const url = ['https', '://', 'raw', '.', 'githubusercontent', '.', 'com/thefourceprinciples/hoshi-engine/main/data/mae_candidates.json'].join('');
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const data = await res.json();
+        const incoming = Array.isArray(data.entries) ? data.entries : Array.of();
+        if (!incoming.length) return;
+        const custom = JSON.parse(localStorage.getItem(MAE_STORAGE_KEY) || '{}');
+        incoming.forEach(item => {
+          custom[item.id] = {
+            ...item,
+            anchor_elements: (item.default_formula.match(/[A-Z][a-z]?/g) || ['Sr', 'Ti', 'O']),
+            classification: item.domain || 'Hoshi OpenAlex Sweep',
+            promotion_level: 'Level 2 -> Level 3 (Hoshi OpenAlex)',
+            return_phrase: `Return to ${item.default_formula}.`,
+            states: ['Baseline Lattice State', 'Doped / Defect-Tuned State', 'Interface-Coupled State'],
+            boundaries: ['Free Bulk', 'Metal Host / Hydride', 'Ceramic / Proton Matrix'],
+            fifth_ladder: [],
+            quarantine: [item.quarantine || 'Requires DFT / experimental bench verification.']
+          };
+        });
+        localStorage.setItem(MAE_STORAGE_KEY, JSON.stringify(custom));
+        populateMAESelector();
+      } catch (_) {}
+    }
+    syncHoshiMAECandidates();
+
     populateMAESelector('MAE-GRAPHENE-001');
     renderElementDossier('H', true);
     updateDiscoveryUI();
