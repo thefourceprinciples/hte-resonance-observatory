@@ -97,8 +97,8 @@
     @media (max-width: 1260px) {
       .workspace { grid-template-columns: 1fr; }
     }
-
-    .pane {
+    
+        .pane {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -106,8 +106,10 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
+      min-width: 0;
       max-height: calc(100vh - 64px);
       overflow-y: auto;
+      overflow-x: hidden;
     }
     @media (max-width: 1260px) {
       .pane { max-height: none; }
@@ -115,8 +117,10 @@
 
     .pane-header {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
+      gap: 6px;
       border-bottom: 1px solid var(--border);
       padding-bottom: 7px;
     }
@@ -133,6 +137,7 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 9px;
+      min-width: 0;
     }
 
     .control-row {
@@ -140,6 +145,7 @@
       flex-wrap: wrap;
       gap: 6px;
       align-items: center;
+      min-width: 0;
     }
 
     input[type="text"], input[type="number"], select {
@@ -150,6 +156,13 @@
       padding: 5px 8px;
       font-family: var(--mono);
       font-size: 12px;
+      max-width: 100%;
+      min-width: 0;
+    }
+    select {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     button.btn {
