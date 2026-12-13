@@ -5,7 +5,7 @@
 * **Unified Materials & Metrology Workbench (`v0.4 MAE` + `v5.0 Rigor`):** "https://thefourceprinciples.github.io/hte-resonance-observatory/web/index.html"
 * **Circular MDS & 3D Crystal Lattice Workbench (`v5.0 Pre-DFT Rigor`):** "https://thefourceprinciples.github.io/hte-resonance-observatory/web/v5.html"
 * **User & College Laboratory Guide:** [USER_GUIDE.md](USER_GUIDE.md)
-* **What It Does:** A zero-install, browser-based materials pre-screening and statistical falsification workbench. It combines classical physical-metallurgy heuristics (Hume-Rothery atomic-size mismatch δ%, Valence Electron Concentration VEC, and oxidation-state charge neutrality) with **Classical Multidimensional Scaling (MDS)**, interactive **3D crystal unit-cell visualization**, **Leave-One-Out Cross-Validation (LOOCV) Ridge regression vs. shuffled-angle null audits**, and automated OpenAlex literature synchronization from [`hoshi-engine`](https://github.com).
+* **What It Does:** A zero-install, browser-based materials pre-screening and statistical falsification workbench. It combines classical physical-metallurgy heuristics (Hume-Rothery atomic-size mismatch δ%, Valence Electron Concentration VEC, and oxidation-state charge neutrality) with **Classical Multidimensional Scaling (MDS)**, interactive **3D crystal unit-cell visualization**, **Leave-One-Out Cross-Validation (LOOCV) Ridge regression vs. shuffled-angle null audits**, and automated OpenAlex literature synchronization from (https://thefourceprinciples.github.io/hoshi-engine/hoshi/index.html).
 
 ---
 
