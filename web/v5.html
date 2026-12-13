@@ -1529,7 +1529,7 @@
     }
 
     // PILLAR 3: CURATED EXPERIMENTAL DOMAIN BENCHMARKS
-    function runDomainBenchmarkAudit(proj, domainKey) {
+        function runDomainBenchmarkAudit(proj, domainKey) {
       const bench = DOMAIN_BENCHMARKS[domainKey] || DOMAIN_BENCHMARKS.mp_formation;
       const rng = mulberry32(42);
       const validItems = bench.items.filter(item => {
@@ -1540,6 +1540,8 @@
       }
 
       const cohs = new Array(), norms = new Array(), ys = new Array(), nullCohs = new Array();
+      const featRows = new Array();
+      const dim = proj.dim || (proj.vectors[proj.symbols.at(0)] || new Array()).length || 1;
       const pool = proj.symbols.map(s => proj.anglesRad[s]);
       const shuffledMap = {};
       const permPool = pool.slice().sort(() => rng() - 0.5);
@@ -1552,59 +1554,143 @@
         ys.push(item.y);
 
         let nx = 0, ny = 0;
+        const mu = new Array(dim).fill(0);
+        const sigma = new Array(dim).fill(0);
+        let wSum = 0;
         m.active.forEach(pair => {
           const sym = pair.at(0), w = pair.at(1);
           const ang = shuffledMap[sym] || 0;
           nx += w * Math.cos(ang);
           ny += w * Math.sin(ang);
+          const vec = proj.vectors[sym];
+          if (vec) {
+            wSum += w;
+            for (let d = 0; d < dim; d++) mu[d] += w * (vec.at(d) || 0);
+          }
         });
+        if (wSum > 0) {
+          for (let d = 0; d < dim; d++) mu[d] /= wSum;
+          m.active.forEach(pair => {
+            const sym = pair.at(0), w = pair.at(1);
+            const vec = proj.vectors[sym];
+            if (vec) {
+              for (let d = 0; d < dim; d++) {
+                const diff = (vec.at(d) || 0) - mu.at(d);
+                sigma[d] += (w / wSum) * diff * diff;
+              }
+            }
+          });
+          for (let d = 0; d < dim; d++) sigma[d] = Math.sqrt(sigma.at(d));
+        }
+        featRows.push(new Array(1).concat(mu, sigma));
         nullCohs.push(Math.hypot(nx, ny));
       });
 
-            function loocvMetrics(xs, targets) {
-        const n = xs.length;
-        const preds = new Array();
-        for (let hold = 0; hold < n; hold++) {
-          let sx = 0, sy = 0, sxx = 0, sxy = 0, cnt = 0;
-          for (let i = 0; i < n; i++) {
-            if (i === hold) continue;
-            sx += xs[i]; sy += targets[i];
-            sxx += xs[i] * xs[i]; sxy += xs[i] * targets[i];
-            cnt++;
-          }
-          const denom = cnt * sxx - sx * sx;
-          const slope = Math.abs(denom) < 1e-12 ? 0 : (cnt * sxy - sx * sy) / denom;
-          const intercept = (sy - slope * sx) / cnt;
-          preds.push(intercept + slope * xs[hold]);
-        }
+      function evalPredStats(preds, targets) {
+        const n = targets.length;
         const yMean = targets.reduce((a, b) => a + b, 0) / n;
         let ssRes = 0, ssTot = 0, absErr = 0;
         for (let i = 0; i < n; i++) {
-          const err = targets[i] - preds[i];
+          const err = targets.at(i) - preds.at(i);
           ssRes += err * err;
-          ssTot += Math.pow(targets[i] - yMean, 2);
+          ssTot += Math.pow(targets.at(i) - yMean, 2);
           absErr += Math.abs(err);
         }
         const r2 = ssTot < 1e-12 ? 0 : 1 - ssRes / ssTot;
         return { mae: absErr / n, r2, rOos: pearsonCorrelation(preds, targets) };
       }
 
+      function loocvMetrics(xs, targets) {
+        const n = xs.length;
+        const preds = new Array();
+        for (let hold = 0; hold < n; hold++) {
+          let sx = 0, sy = 0, sxx = 0, sxy = 0, cnt = 0;
+          for (let i = 0; i < n; i++) {
+            if (i === hold) continue;
+            sx += xs.at(i); sy += targets.at(i);
+            sxx += xs.at(i) * xs.at(i); sxy += xs.at(i) * targets.at(i);
+            cnt++;
+          }
+          const denom = cnt * sxx - sx * sx;
+          const slope = Math.abs(denom) < 1e-12 ? 0 : (cnt * sxy - sx * sy) / denom;
+          const intercept = (sy - slope * sx) / cnt;
+          preds.push(intercept + slope * xs.at(hold));
+        }
+        return evalPredStats(preds, targets);
+      }
+
+      function solveLinearSystem(A, b) {
+        const p = b.length;
+        const M = A.map((row, r) => row.slice().concat(b.at(r)));
+        for (let col = 0; col < p; col++) {
+          let pivot = col;
+          for (let r = col + 1; r < p; r++) {
+            if (Math.abs(M.at(r).at(col)) > Math.abs(M.at(pivot).at(col))) pivot = r;
+          }
+          if (Math.abs(M.at(pivot).at(col)) < 1e-12) continue;
+          const tmp = M.at(col); M[col] = M.at(pivot); M[pivot] = tmp;
+          const div = M.at(col).at(col);
+          for (let c = col; c <= p; c++) M[col][c] /= div;
+          for (let r = 0; r < p; r++) {
+            if (r === col) continue;
+            const factor = M.at(r).at(col);
+            for (let c = col; c <= p; c++) M[r][c] -= factor * M.at(col).at(c);
+          }
+        }
+        return M.map(row => row.at(p));
+      }
+
+      function loocvRidgeMetrics(X, targets, lambda = 0.25) {
+        const n = X.length, p = X.at(0).length;
+        const preds = new Array();
+        for (let hold = 0; hold < n; hold++) {
+          const XtX = Array.from({ length: p }, () => new Array(p).fill(0));
+          const Xty = new Array(p).fill(0);
+          for (let i = 0; i < n; i++) {
+            if (i === hold) continue;
+            const xi = X.at(i), yi = targets.at(i);
+            for (let r = 0; r < p; r++) {
+              Xty[r] += xi.at(r) * yi;
+              for (let c = 0; c < p; c++) XtX[r][c] += xi.at(r) * xi.at(c);
+            }
+          }
+          for (let d = 1; d < p; d++) XtX[d][d] += lambda;
+          const w = solveLinearSystem(XtX, Xty);
+          const xHold = X.at(hold);
+          let yHat = 0;
+          for (let d = 0; d < p; d++) yHat += w.at(d) * xHold.at(d);
+          preds.push(yHat);
+        }
+        return evalPredStats(preds, targets);
+      }
+
       const cvCirc = loocvMetrics(cohs, ys);
-      const cvFull = loocvMetrics(norms, ys);
+      const cvNorm = loocvMetrics(norms, ys);
+      const cvRidge = loocvRidgeMetrics(featRows, ys, 0.25);
       const cvNull = loocvMetrics(nullCohs, ys);
-      const beatsNull = cvCirc.mae < cvNull.mae * 0.95 || cvFull.mae < cvNull.mae * 0.95;
+      const circBeatsNull = cvCirc.mae < cvNull.mae * 0.95 || cvNorm.mae < cvNull.mae * 0.95;
+      const ridgeBeatsNull = cvRidge.mae < cvNull.mae * 0.90;
+
+      let verdict = "";
+      if (circBeatsNull && ridgeBeatsNull) {
+        verdict = `VERDICT: Both 1D projection and Full ${dim}D Ridge (λ=0.25) beat shuffled null.`;
+      } else if (!circBeatsNull && ridgeBeatsNull) {
+        verdict = `1D NULL -> ${dim}D RESCUE: 1D circular compression loses signal, but Full ${dim}D Ridge (μ⊕σ, λ=0.25) beats null (ΔMAE=${(cvNull.mae - cvRidge.mae).toFixed(3)}).`;
+      } else {
+        verdict = `NULL RESULT: Neither 1D projection nor ${dim}D Ridge beats shuffled null on this small sample; expand DFT training set.`;
+      }
 
       return new Array(
         `Domain: ${bench.label} (n=${validItems.length}, Leave-One-Out CV)`,
         `Embedding: ${proj.name} [${proj.hash}] | MDS r_proj=${proj.pearsonR.toFixed(3)}`,
-        `  Circular C_θ  -> LOOCV MAE: ${cvCirc.mae.toFixed(3)} | OOS r: ${cvCirc.rOos.toFixed(3)}`,
-        `  Full ||v||₂   -> LOOCV MAE: ${cvFull.mae.toFixed(3)} | OOS r: ${cvFull.rOos.toFixed(3)}`,
-        `  Shuffled Null -> LOOCV MAE: ${cvNull.mae.toFixed(3)} | OOS r: ${cvNull.rOos.toFixed(3)}`,
-        beatsNull
-          ? `VERDICT: Out-of-sample LOOCV error beats shuffled-angle null.`
-          : `NULL RESULT: Out-of-sample LOOCV does not beat shuffled null; use multi-feature DFT/Magpie regression.`
+        `  1D Circular C_θ   -> LOOCV MAE: ${cvCirc.mae.toFixed(3)} | OOS r: ${cvCirc.rOos.toFixed(3)}`,
+        `  1D Norm ||v||₂    -> LOOCV MAE: ${cvNorm.mae.toFixed(3)} | OOS r: ${cvNorm.rOos.toFixed(3)}`,
+        `  Full ${dim}D Ridge     -> LOOCV MAE: ${cvRidge.mae.toFixed(3)} | OOS r: ${cvRidge.rOos.toFixed(3)} (μ⊕σ, λ=0.25)`,
+        `  Shuffled Null     -> LOOCV MAE: ${cvNull.mae.toFixed(3)} | OOS r: ${cvNull.rOos.toFixed(3)}`,
+        verdict
       ).join("\n");
     }
+
     const STATE = {
       projections: {},
       activeKey: "Magpie-Physical-12D",
