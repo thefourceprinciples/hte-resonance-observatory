@@ -21,7 +21,7 @@ The repository deploys two linked interfaces on GitHub Pages:
 
 ## 2. Quickstart Walkthrough (`web/v5.html` & `web/index.html`)
 
-Access the live workbenches in any browser (`thefourceprinciples.github.io/hte-resonance-observatory/web/` and `/web/v5.html`):
+Access the live workbenches in any browser "https://thefourceprinciples.github.io/hte-resonance-observatory/web/index.html" and "https://thefourceprinciples.github.io/hte-resonance-observatory/web/v5.html"
 
 ### Step A: Compare Deterministic Elemental Embeddings (`v5.html` Left Column)
 Switch between four zero-noise, 118-element representations:
