@@ -441,6 +441,13 @@
         <div style="font-size:11px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;">Session Atlas Capture Log</div>
         <pre id="log">HTE Resonance Observatory initialized. Click "+ Log Atlas" to append snapshots.</pre>
       </div>
+       <div class="subcard" style="border-color:rgba(251,191,36,0.4);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong style="font-size:11px;text-transform:uppercase;color:var(--gold);">Four-Fold Manufacturing &amp; Archaic Optics Bench (Once &rarr; Fource)</strong>
+          <span style="font-family:var(--mono);font-size:10px;color:var(--accent);">MAE-OPTICS-001 // RUNG L2</span>
+        </div>
+        <div id="mfgWorkbenchBody"></div>
+      </div>
     </section>
 
     <!-- RIGHT PANE: DOCKED 9-SECTION MATERIALS ATLAS DOSSIER (MATLAS-Exxx) -->
@@ -480,6 +487,7 @@
     </section>
   </main>
   <script src="mae_atlas_catalog.js"></script>
+  <script src="fourfold_manufacturing.js"></script>
   <script>
 
     "use strict";
@@ -1070,7 +1078,9 @@
         $('deltaBanner').innerHTML = `${actionNote} &nbsp;|&nbsp; State: <strong>${prevSnapshot.state}</strong> → <strong>${sig.overlay_state}</strong> &nbsp;|&nbsp; C_HTE: <strong>${sig.c_hte_unison.toFixed(2)}</strong> &nbsp;|&nbsp; Fource: <strong>${mf.fource_lock.toFixed(3)} (${arrow})</strong>`;
       }
       Array.from(document.querySelectorAll('.grid button')).forEach((b,i)=>b.classList.toggle('active', sig.nodes.some(n=>n.atomic_number===i)));
-    }
+      
+      if (typeof renderFourFoldWorkbench === 'function') renderFourFoldWorkbench(sig);
+      }
 
     function mapFormula(actionNote=''){
       try { renderSignature(buildSignature($('formula').value, $('modeSelect').value, $('weightSelect').value, $('boundarySelect').value), actionNote); $('log').classList.remove('error'); }
@@ -1512,6 +1522,8 @@
     renderElementDossier('H', true);
     updateDiscoveryUI();
     mapFormula();
+    
+    if (typeof renderFourFoldWorkbench === 'function') renderFourFoldWorkbench(current);
     drawDopingCurve();
     loop();
   </script>
