@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTE Observatory — Fabrication, Photonics &amp; Volumetric 4D Lab</title>
+  <style>
+    :root {
+      --bg: #070b14; --panel: #0e1424; --panel-alt: #141c30; --border: #23304d;
+      --text: #e6edf7; --muted: #8b9ec2; --accent: #38bdf8; --gold: #fbbf24;
+      --good: #34d399; --bad: #f87171;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13px; line-height: 1.45; }
+    .top-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 16px; background: #090d16; border-bottom: 1px solid var(--border);
+    }
+    .nav-btn {
+      cursor: pointer; padding: 5px 11px; border-radius: 6px; background: var(--panel-alt);
+      color: var(--text); border: 1px solid var(--border); font-family: var(--mono);
+      font-size: 11.5px; text-decoration: none;
+    }
+    .nav-btn:hover, .nav-btn.active { border-color: var(--accent); color: var(--accent); }
+    .container { max-width: 1320px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .tab-bar { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
+    .card { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 11px; }
+    .card h3 { margin: 0 0 6px; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); }
+    .kv { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(35,48,77,0.6); font-family: var(--mono); font-size: 11.5px; }
+    .kv:last-child { border-bottom: none; }
+    select, input[type="range"] { background: #0a0f1c; color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-family: var(--mono); font-size: 12px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div>
+      <strong style="letter-spacing:0.04em;font-size:14px;">FABRICATION, PHOTONICS &amp; VOLUMETRIC 4D LAB</strong>
+      <span style="font-family:var(--mono);font-size:11px;color:var(--good);margin-left:8px;">Engineering Workbench</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a href="index.html" class="nav-btn">&larr; HTE Periodic Observatory</a>
+      <a href="v5.html" class="nav-btn">MDS Rigor Workbench (v5) &rarr;</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="tab-bar">
+      <button type="button" class="nav-btn active" id="tabMfg" onclick="switchLabTab('mfg')">1. Process Routing &amp; Synthesis</button>
+      <button type="button" class="nav-btn" id="tabOptics" onclick="switchLabTab('optics')">2. Optical Breadboard (MAE-OPTICS-001)</button>
+      <button type="button" class="nav-btn" id="tabPrint" onclick="switchLabTab('print')">3. Volumetric 3D/4D Printer (MAE-PRINT-4D-001)</button>
+    </div>
+
+    <!-- TAB 1: ENGINEERING PROCESS ROUTING -->
+    <section id="viewMfg" class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <strong>4-Stage Materials Manufacturing Pipeline</strong>
+        <select id="routeSelect" onchange="renderProcessRoute()">
+          <option value="graphene_2d">2D Heterostructures (Graphene / h-BN / Kagome Metasurface)</option>
+          <option value="garnet_ceramic">Solid-State Electrolytes (Ta-doped LLZO &amp; Perovskites)</option>
+          <option value="hea_alloy">High-Entropy Structural Alloys (FeCrNiCoCu FCC/BCC)</option>
+          <option value="volumetric_4d">Volumetric Photopolymer &amp; Piezo-Composite (BaTiO3 / ZnO)</option>
+        </select>
+      </div>
+      <div id="routeSummary" class="card" style="margin-bottom:10px;"></div>
+      <div id="routeStages" class="grid-4"></div>
+    </section>
+
+    <!-- TAB 2: TABLETOP MACH-ZEHNDER OPTICAL BREADBOARD -->
+    <section id="viewOptics" class="panel hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <strong>MAE-OPTICS-001 // Tabletop Mach–Zehnder Spatial-Aperture Breadboard</strong>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--gold);">Bench-v1 Control Comparator (P0–P3)</span>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Optical Bench Controls</h3>
+          <div style="margin-bottom:8px;">
+            <label>Aperture Mask:
+              <select id="breadboardMask" onchange="updateOpticsBench()">
+                <option value="P0">P0: Unobstructed Reference Aperture</option>
+                <option value="P1">P1: Periodic Square Grid (Matched Fill-Factor)</option>
+                <option value="P2" selected>P2: Perforated Brass Kagome Mask</option>
+                <option value="P3">P3: Defect-Tuned Kagome (Localized Node)</option>
+              </select>
+            </label>
+          </div>
+          <div style="margin-bottom:8px;">
+            <label>Arm-B Optical Path Delay (&Delta;&phi; increments):
+              <input type="range" id="breadboardDelay" min="0" max="8" value="0" oninput="updateOpticsBench()" />
+              <strong id="delayReadout">0 (0&deg;)</strong>
+            </label>
+          </div>
+          <div id="opticsTelemetry"></div>
+        </div>
+        <div class="card">
+          <h3>Hardware Bill of Materials (Bench-v1)</h3>
+          <div class="kv"><span>Emitter</span><span>532nm / 650nm Laser (&lt;5mW) + 0.5mm Spatial Filter</span></div>
+          <div class="kv"><span>Beam Path</span><span>50/50 Glass Splitter (45&deg;) + 2x Front-Surface Mirrors</span></div>
+          <div class="kv"><span>Phase Shifter</span><span>Flat-Bottom Optical Cell + Metered Water/Oil Wedge</span></div>
+          <div class="kv"><span>Integrator</span><span>f=150mm Convex Fourier Lens + Calibrated Photodiode</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: VOLUMETRIC 3D/4D TOMOGRAPHIC PRINTER -->
+    <section id="viewPrint" class="panel hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <strong>MAE-PRINT-4D-001 // Dual-Wavelength Computed Axial Lithography &amp; 4D Morphogenesis</strong>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--accent);">405nm Cure + 532nm Boundary Inhibition</span>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Tomographic Dose &amp; 4D Cross-Link Simulator</h3>
+          <div style="margin-bottom:6px;">
+            <label>405nm Curing Dose (mJ/cm&sup2;):
+              <input type="range" id="cureDose" min="10" max="100" value="65" oninput="updatePrinterSim()" />
+              <strong id="cureDoseVal">65</strong>
+            </label>
+          </div>
+          <div style="margin-bottom:6px;">
+            <label>532nm Boundary Inhibition (%):
+              <input type="range" id="inhibRatio" min="0" max="100" value="40" oninput="updatePrinterSim()" />
+              <strong id="inhibRatioVal">40%</strong>
+            </label>
+          </div>
+          <div style="margin-bottom:8px;">
+            <label>Bilayer Dose Differential (&Delta;&Phi; %):
+              <input type="range" id="bilayerDiff" min="0" max="50" value="25" oninput="updatePrinterSim()" />
+              <strong id="bilayerDiffVal">25%</strong>
+            </label>
+          </div>
+          <div id="printerTelemetry"></div>
+        </div>
+        <div class="card">
+          <h3>Governing Physical Equations</h3>
+          <div class="kv"><span>Forward Sinogram</span><span>Radon Transform P_&theta;(s,z) = &int;&int; f(x,y,z)&delta;(x cos&theta; + y sin&theta; - s) dx dy</span></div>
+          <div class="kv"><span>Threshold Gate</span><span>&Phi;_net = D_cure(405nm) - &kappa;&middot;D_inhib(532nm) &ge; &Phi;_crit</span></div>
+          <div class="kv"><span>4D Curvature</span><span>Timoshenko Bilayer 1/R(t) &prop; &Delta;&epsilon;(t) / h</span></div>
+          <div class="kv"><span>Closed-Loop QC</span><span>650nm Scatter Probe + Refractive-Index Drift Compensation</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script>
+    "use strict";
+
+    const PROCESS_ROUTES = {
+      graphene_2d: {
+        id: "MFG-2D-VDW",
+        title: "CVD Growth + Dry h-BN van der Waals Transfer + Laser Kagome Patterning",
+        defects: "PMMA transfer residue, grain-boundary wrinkles, uncontrolled strain, kerf taper.",
+        stages: [
+          { title: "Stage 1: Feedstock & Precursors", body: "Ultra-pure CH4/H2 carbon gas feedstock + single-crystal h-BN dielectric substrate." },
+          { title: "Stage 2: Patterning & Masking", body: "E-beam / UV laser micromachining of Kagome pore array (matched fill-factor vs P1 grid control)." },
+          { title: "Stage 3: Synthesis & Consolidation", body: "1000°C Cu-foil CVD growth, dry stamp transfer onto h-BN, and 350°C vacuum anneal." },
+          { title: "Stage 4: Metrology & QC Gate", body: "Raman D/G/2D mapping (I_D/I_G < 0.05), 4-probe sheet resistance, & THz transmission." }
+        ]
+      },
+      garnet_ceramic: {
+        id: "MFG-CER-SINT",
+        title: "Solid-State Calcination + Field-Assisted Sintering (FAST/SPS) + Amorphous GB Quench",
+        defects: "Li volatilization at high temp, reversion to low-conductivity tetragonal phase, intergranular voids.",
+        stages: [
+          { title: "Stage 1: Feedstock & Stoichiometry", body: "High-purity Li/La/Zr/Ta oxide powders (+10% excess Li2O to offset sintering volatilization)." },
+          { title: "Stage 2: Microstructure & Doping", body: "24c-site cation substitution & low-energy Σ3(112) grain-boundary orientation tuning." },
+          { title: "Stage 3: Synthesis & Consolidation", body: "900°C calcination followed by 1100°C Spark Plasma Sintering & glass-ceramic quench." },
+          { title: "Stage 4: Metrology & QC Gate", body: "XRD cubic phase verification, EIS ionic conductivity (>0.5 mS/cm), & Critical Current Density." }
+        ]
+      },
+      hea_alloy: {
+        id: "MFG-MET-VAM",
+        title: "Vacuum Arc Melting (VAM) + Homogenization + Cold-Rolling & Recrystallization",
+        defects: "Dendritic coring, Cu grain-boundary segregation, brittle intermetallic sigma phases.",
+        stages: [
+          { title: "Stage 1: Feedstock & Stoichiometry", body: "99.9%+ transition-metal slug charge; verify VEC >= 8.0 (FCC) & atomic mismatch delta < 6.6%." },
+          { title: "Stage 2: Grain-Boundary Control", body: "Alloy balance tuning to suppress positive-enthalpy Cu segregation at grain boundaries." },
+          { title: "Stage 3: Synthesis & Consolidation", body: "Multi-flip inert-argon arc melting, 1100°C 24h homogenization, 50% cold-roll + anneal." },
+          { title: "Stage 4: Metrology & QC Gate", body: "XRD single-phase FCC verification, SEM/EDS elemental mapping, & tensile yield testing." }
+        ]
+      },
+      volumetric_4d: {
+        id: "MAE-PRINT-4D-001",
+        title: "Dual-Wavelength Computed Axial Lithography (CAL) & 4D Programmable Bilayer Cure",
+        defects: "Refractive-index scatter blurring, oxygen inhibition drift, unintended thermal over-cure.",
+        stages: [
+          { title: "Stage 1: Feedstock & Resin Formulation", body: "Index-matched photopolymer resin + photoinitiator + BaTiO3/ZnO or rGO functional filler." },
+          { title: "Stage 2: Sinogram & Mask Generation", body: "Radon-filtered 2D rotational curing slices (405nm) + inverse boundary-inhibiting mask (532nm)." },
+          { title: "Stage 3: Volumetric Consolidation", body: "Simultaneous 3D tomographic solidification inside rotating vial + acoustic particle alignment." },
+          { title: "Stage 4: 4D Morphing & Optical QC", body: "650nm real-time scatter feedback + post-cure thermal/moisture bilayer folding verification." }
+        ]
+      }
+    };
+
+    function switchLabTab(tab) {
+      ["mfg", "optics", "print"].forEach(k => {
+        document.getElementById("view" + k.charAt(0).toUpperCase() + k.slice(1)).classList.toggle("hidden", k !== tab);
+        document.getElementById("tab" + k.charAt(0).toUpperCase() + k.slice(1)).classList.toggle("active", k === tab);
+      });
+    }
+
+    function renderProcessRoute() {
+      const key = document.getElementById("routeSelect").value;
+      const r = PROCESS_ROUTES[key];
+      document.getElementById("routeSummary").innerHTML =
+        `<strong style="color:var(--gold)">${r.id} // ${r.title}</strong><br><span style="color:var(--bad)"><strong>Primary Process Risks:</strong> ${r.defects}</span>`;
+      document.getElementById("routeStages").innerHTML = r.stages.map(s =>
+        `<div class="card"><h3>${s.title}</h3><div>${s.body}</div></div>`
+      ).join("");
+    }
+
+    function updateOpticsBench() {
+      const mask = document.getElementById("breadboardMask").value;
+      const step = Number(document.getElementById("breadboardDelay").value);
+      const phi = (step * Math.PI) / 4.0;
+      const deg = Math.round((phi * 180) / Math.PI) % 360;
+      document.getElementById("delayReadout").textContent = `${step} (${deg}°)`;
+      const gain = mask === "P3" ? 0.94 : mask === "P2" ? 0.88 : mask === "P1" ? 0.72 : 1.0;
+      const intensity = (gain * Math.pow(Math.cos(phi / 2.0), 2)).toFixed(3);
+      const vis = (gain * 0.96).toFixed(3);
+      const state = intensity >= 0.85 ? "CONSTRUCTIVE_PEAK (PASS)" : intensity <= 0.12 ? "DESTRUCTIVE_NULL (BOUNDARY_CANCEL)" : "INTERMEDIATE_FRINGE";
+      document.getElementById("opticsTelemetry").innerHTML = `
+        <div class="kv"><span>Focal Fringe Intensity</span><strong style="color:var(--good)">${intensity}</strong></div>
+        <div class="kv"><span>Fringe Visibility V</span><span>${vis}</span></div>
+        <div class="kv"><span>Interference Regime</span><strong style="color:var(--gold)">${state}</strong></div>
+      `;
+    }
+
+    function updatePrinterSim() {
+      const cure = Number(document.getElementById("cureDose").value);
+      const inhib = Number(document.getElementById("inhibRatio").value);
+      const diff = Number(document.getElementById("bilayerDiff").value);
+      document.getElementById("cureDoseVal").textContent = cure;
+      document.getElementById("inhibRatioVal").textContent = `${inhib}%`;
+      document.getElementById("bilayerDiffVal").textContent = `${diff}%`;
+
+      const phiCrit = 45;
+      const phiNet = Number((cure * (1 - 0.65 * (inhib / 100))).toFixed(1));
+      const voxelState = phiNet >= phiCrit ? "SOLID_POLYMERIZED (PASS)" : "UNCURED_LIQUID_VOID (INHIBITED)";
+      const radiusMm = diff > 0 ? (180 / diff).toFixed(1) : "∞ (Flat)";
+      document.getElementById("printerTelemetry").innerHTML = `
+        <div class="kv"><span>Net Boundary Dose (&Phi;_net)</span><strong style="color:var(--accent)">${phiNet} mJ/cm&sup2; (Crit: ${phiCrit})</strong></div>
+        <div class="kv"><span>Voxel Threshold State</span><strong style="color:${phiNet >= phiCrit ? 'var(--good)' : 'var(--gold)'}">${voxelState}</strong></div>
+        <div class="kv"><span>4D Target Bend Radius R</span><strong>${radiusMm} mm</strong></div>
+      `;
+    }
+
+    renderProcessRoute();
+    updateOpticsBench();
+    updatePrinterSim();
+  </script>
+</body>
+</html>
